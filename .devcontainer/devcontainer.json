@@ -1,14 +1,20 @@
 {
-  "name": "Laboratorio de Seguridad Web - Purple Team",
-  "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
-  "postCreateCommand": "chmod +x mvnw && ./mvnw dependency:go-offline -B",
+  "name": "UNSL Taller Seguridad Web (Java 17 + Spring Boot)",
+  "image": "mcr.microsoft.com/devcontainers/java:17",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "17",
+      "installMaven": "true"
+    }
+  },
   "forwardPorts": [8080],
   "portsAttributes": {
     "8080": {
-      "label": "Laboratorio Seguridad Web",
+      "label": "SIU Guaraní - Laboratorio Seguridad Web",
       "onAutoForward": "openBrowser"
     }
   },
+  "postCreateCommand": "chmod +x mvnw && ./mvnw dependency:go-offline -B",
   "customizations": {
     "vscode": {
       "extensions": [

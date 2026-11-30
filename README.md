@@ -161,7 +161,17 @@ Para evitar que un alumno bloquee accidentalmente o intencionalmente el laborato
 
 ---
 
-### Opción A: Ejecución Nativa con Java / Maven (Recomendada en Aula)
+### Opción A: GitHub Codespaces (Recomendada para el Taller)
+El repositorio incluye `.devcontainer/devcontainer.json` con **Java 17**, **Maven** y recarga automática (`spring-boot-devtools`) al editar archivos `.java`:
+
+```bash
+# Abrir en Codespaces y ejecutar en la terminal integrada:
+./mvnw spring-boot:run
+```
+El puerto `8080` se reenvía automáticamente. Cada estudiante puede atacar los endpoints vulnerables y parchar el código Java en vivo (`FileController.java`, `UserController.java`, `ProfileController.java`), verificando su solución con `./mvnw test`.
+*(El simulador de `Modo vulnerable / Modo seguro` queda disponible únicamente dentro del modal **Docente y ayuda** al desbloquearlo con clave).*
+
+### Opción B: Ejecución Nativa con Java / Maven (Local)
 
 ```bash
 # 1. Clonar el repositorio

@@ -820,7 +820,6 @@
 
       <div class="topbar-actions">
         <span id="phaseLabel" class="phase-status">Modo libre</span>
-        <a id="ctfTerminalLink" href="/ctf.html" class="btn-ghost btn-ctf-link" hidden>Terminal CTF</a>
         <button type="button" id="studentIdentityBtn" class="btn-ghost" onclick="openIdentityDialog()">Identificarse</button>
         <button type="button" class="btn-ghost" onclick="document.getElementById('scheduleDialog').showModal()">Cronograma</button>
         <button type="button" class="btn-ghost" onclick="document.getElementById('docenteDialog').showModal()">Docente y ayuda</button>
@@ -837,9 +836,6 @@
         </button>
         <button type="button" class="module-tab" role="tab" id="tabBtn-perfil" data-tab="perfil" aria-selected="false" onclick="switchModule('perfil')">
           Mi perfil (CWE-79)
-        </button>
-        <button type="button" class="module-tab" role="tab" id="tabBtn-ranking" data-tab="ranking" aria-selected="false" hidden onclick="switchModule('ranking')">
-          Ranking CTF
         </button>
       </div>
     </div>
@@ -864,10 +860,6 @@
           <button type="button" class="step-btn" id="btn-m1-s3" onclick="setModuleStep('m1', 3)">3. Cuestionario</button>
         </div>
         <div class="practice-toolbar" id="toolbar-m1">
-          <div class="mode-switch" role="group" aria-label="Modo de seguridad del módulo 1">
-            <button type="button" class="mode-option vuln" data-mode="vuln" aria-pressed="true" onclick="setSecurityMode('vuln')">Modo vulnerable</button>
-            <button type="button" class="mode-option safe" data-mode="safe" aria-pressed="false" onclick="setSecurityMode('safe')">Modo seguro</button>
-          </div>
           <div class="toolbar-right">
             <button type="button" class="btn-secondary" id="hintBtn-m1" onclick="revealModuleHint('m1')">Pedir pista (0/3)</button>
           </div>
@@ -912,7 +904,7 @@
         <!-- M1 STEP 2 -->
         <div id="m1-s2" class="step-panel" hidden>
           <h2 class="step-heading">Análisis de código: antes y después</h2>
-          <p class="step-intro">Compara la concatenación vulnerable frente a la validación canónica en <code>FileController.java</code> y verifica el bloqueo cambiando a Modo seguro.</p>
+          <p class="step-intro">Compara la concatenación vulnerable frente a la validación canónica en <code>FileController.java</code>. Edita el método en tu Codespace, guarda el archivo para que recargue automáticamente y vuelve al Paso 1 para verificar el bloqueo HTTP 403.</p>
 
           <div class="diff-grid">
             <div class="diff-pane vuln">
@@ -932,7 +924,7 @@ if (!target.startsWith(baseDir)) {
           </div>
 
           <div>
-            <button type="button" class="btn-primary" onclick="testSafePathTraversalFromStep2()">Probar bloqueo en Modo seguro</button>
+            <button type="button" class="btn-primary" onclick="setModuleStep('m1', 1)">Volver al Paso 1 para probar mi parche</button>
           </div>
 
           <div class="step-footer">
@@ -972,10 +964,6 @@ if (!target.startsWith(baseDir)) {
           <button type="button" class="step-btn" id="btn-m2-s4" onclick="setModuleStep('m2', 4)">4. Código y cuestionario</button>
         </div>
         <div class="practice-toolbar" id="toolbar-m2">
-          <div class="mode-switch" role="group" aria-label="Modo de seguridad del módulo 2">
-            <button type="button" class="mode-option vuln" data-mode="vuln" aria-pressed="true" onclick="setSecurityMode('vuln')">Modo vulnerable</button>
-            <button type="button" class="mode-option safe" data-mode="safe" aria-pressed="false" onclick="setSecurityMode('safe')">Modo seguro</button>
-          </div>
           <div class="toolbar-right">
             <button type="button" class="btn-secondary" id="hintBtn-m2" onclick="revealModuleHint('m2')">Pedir pista (0/3)</button>
           </div>
@@ -1136,10 +1124,6 @@ ResultSet rs = ps.executeQuery();</pre>
           <button type="button" class="step-btn" id="btn-m3-s3" onclick="setModuleStep('m3', 3)">3. Código y cuestionario</button>
         </div>
         <div class="practice-toolbar" id="toolbar-m3">
-          <div class="mode-switch" role="group" aria-label="Modo de seguridad del módulo 3">
-            <button type="button" class="mode-option vuln" data-mode="vuln" aria-pressed="true" onclick="setSecurityMode('vuln')">Modo vulnerable</button>
-            <button type="button" class="mode-option safe" data-mode="safe" aria-pressed="false" onclick="setSecurityMode('safe')">Modo seguro</button>
-          </div>
           <div class="toolbar-right">
             <button type="button" class="btn-secondary" id="hintBtn-m3" onclick="revealModuleHint('m3')">Pedir pista (0/3)</button>
           </div>
@@ -1232,58 +1216,6 @@ headers.set("Content-Security-Policy",
             <button type="button" class="btn-secondary" onclick="setModuleStep('m3', 2)">Paso anterior</button>
             <span></span>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         MÓDULO 4: RANKING CTF EN TIEMPO REAL (DÍA 3)
-         ================================================================ -->
-    <section id="panel-ranking" class="module-panel" role="tabpanel" aria-labelledby="tabBtn-ranking" hidden>
-      <div class="module-header" style="display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap;">
-        <div>
-          <h1 class="module-title">Ranking CTF en tiempo real</h1>
-          <p class="module-desc">Clasificación ponderada por puntaje y menor tiempo total de resolución.</p>
-        </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <a href="/ctf.html" class="btn-primary" style="text-decoration:none;">Abrir terminal CTF</a>
-          <button type="button" class="btn-secondary" onclick="loadLeaderboard()">Actualizar</button>
-        </div>
-      </div>
-
-      <div class="step-stage">
-        <div id="podiumGrid" class="podium-grid"></div>
-
-        <form class="form-stack" style="margin:1.25rem 0;" onsubmit="submitFlagManual(event)">
-          <div class="field">
-            <label for="flagInput" class="field-label">Validar bandera capturada</label>
-            <div class="input-wrap">
-              <input id="flagInput" name="flag" type="text" class="form-control"
-                     placeholder="FLAG{...}"
-                     autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
-              <button type="submit" class="btn-primary">Enviar</button>
-            </div>
-          </div>
-          <div id="flagFeedback" role="status" aria-live="polite"></div>
-        </form>
-
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Posición</th>
-                <th>Participante</th>
-                <th>Puesto</th>
-                <th>Retos</th>
-                <th>Quizzes</th>
-                <th>Tiempo</th>
-                <th>Puntaje</th>
-              </tr>
-            </thead>
-            <tbody id="leaderboardTableBody">
-              <tr><td colspan="7" style="text-align:center; color:var(--text-secondary);">Cargando ranking...</td></tr>
-            </tbody>
-          </table>
         </div>
       </div>
     </section>
@@ -1380,7 +1312,6 @@ headers.set("Content-Security-Policy",
               <select id="docentePhaseSelect" class="form-control" onchange="updateDocentePhase()">
                 <option value="DIA_1">Día 1: Path Traversal y SQLi Login (Parte 1)</option>
                 <option value="DIA_2">Día 2: + UNION/Blind SQLi y XSS</option>
-                <option value="DIA_3_CTF">Día 3: Competencia CTF</option>
                 <option value="LIBRE">Modo Libre: Todas las jornadas</option>
               </select>
             </div>
@@ -1388,13 +1319,7 @@ headers.set("Content-Security-Policy",
               <input id="docenteDemoToggle" type="checkbox" onchange="updateDocentePhase()">
               <span>Activar botones de demostración rápida para proyectar en clase</span>
             </label>
-            <label class="quiz-opt">
-              <input id="docenteCtfToggle" type="checkbox" onchange="updateDocentePhase()">
-              <span>Liberar competencia CTF y Ranking del Día 3</span>
-            </label>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-              <button type="button" class="btn-secondary btn-danger" onclick="resetClassLeaderboard()">Reiniciar ranking</button>
-              <button type="button" class="btn-secondary btn-safe" onclick="exportLeaderboardCsv()">Exportar CSV</button>
               <button type="button" class="btn-secondary" onclick="downloadSessionReport()">Descargar evidencia local</button>
             </div>
             <div id="docenteFeedback" role="status" aria-live="polite"></div>
@@ -1405,10 +1330,10 @@ headers.set("Content-Security-Policy",
       <hr style="border:0; border-top:1px solid var(--border); margin:0;">
 
       <section>
-        <h2 style="margin:0 0 0.5rem; font-size:1.05rem;">Manual de soluciones (docentes / tutores)</h2>
+        <h2 style="margin:0 0 0.5rem; font-size:1.05rem;">Manual de soluciones y simulador de referencia</h2>
         <div class="manual-box">
           <div id="ayudaLockGate">
-            <p style="margin:0 0 0.75rem;">Ingresa la clave de ayuda provista por la cátedra para ver las soluciones de referencia.</p>
+            <p style="margin:0 0 0.75rem;">Ingresa la clave de ayuda provista por la cátedra para ver las soluciones y habilitar el simulador de Modo seguro.</p>
             <form style="display:flex; gap:0.5rem; flex-wrap:wrap;" onsubmit="unlockAyudaManual(event)">
               <input id="ayudaPasswordInput" type="password" class="form-control" style="flex:1; min-width:200px; background:#020617; color:#4ade80; border-color:#334155;" placeholder="Contraseña de ayuda..." autocomplete="off">
               <button type="submit" class="btn-secondary">Desbloquear</button>
@@ -1417,8 +1342,17 @@ headers.set("Content-Security-Policy",
           </div>
           <div id="ayudaManualContent" hidden>
             <p style="margin-top:0; color:#4ade80;"><strong>Manual desbloqueado</strong></p>
+            <div style="margin-bottom:0.9rem; padding:0.75rem; background:#020617; border:1px solid #334155; border-radius:6px;">
+              <div style="font-size:0.875rem; color:#e2e8f0; margin-bottom:0.5rem;">
+                <strong>Simulador de modo en la web (solo docente/ayuda):</strong>
+              </div>
+              <div class="mode-switch" style="background:#0f172a; border-color:#334155;" role="group" aria-label="Simulador de modo vulnerable o seguro">
+                <button type="button" class="mode-option vuln" data-mode="vuln" aria-pressed="true" onclick="setSecurityMode('vuln')">Modo vulnerable</button>
+                <button type="button" class="mode-option safe" data-mode="safe" aria-pressed="false" onclick="setSecurityMode('safe')">Modo seguro (referencia)</button>
+              </div>
+            </div>
             <p><strong>Día 1 (CWE-22):</strong> <code>../confidential/flag.txt</code></p>
-            <p><strong>Día 1 (CWE-89 Login):</strong> usuario <code>' OR '1'='1</code> (o <code>agomez</code> / <code>GomezPass#2026</code>)</p>
+            <p><strong>Día 1 (CWE-89 Login):</strong> usuario <code>' OR '1'='1'--</code> (o <code>agomez</code> / <code>GomezPass#2026</code>)</p>
             <p><strong>Día 2 (CWE-89 UNION):</strong> <code>' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--</code></p>
             <p><strong>Día 2 (CWE-89 Blind):</strong> <code>agomez' AND '1'='1</code> vs <code>agomez' AND '1'='2</code></p>
             <p style="margin-bottom:0;"><strong>Día 2 (CWE-79 XSS):</strong> <code>&lt;img src=x onerror="alert(window.__SIU_DEMO_SESSION__)"&gt;</code></p>
@@ -1610,7 +1544,6 @@ headers.set("Content-Security-Policy",
 
     function applyPhaseLocks() {
       const isDay1Only = classroomState.activePhase === 'DIA_1';
-      const ctfOpen = Boolean(classroomState.ctfUnlocked);
 
       const perfilBtn = document.getElementById('tabBtn-perfil');
       if (perfilBtn) {
@@ -1635,15 +1568,6 @@ headers.set("Content-Security-Policy",
       if (isDay1Only && activeModule === 'perfil') {
         switchModule('acceso');
       }
-
-      const rankingBtn = document.getElementById('tabBtn-ranking');
-      const ctfLink = document.getElementById('ctfTerminalLink');
-      if (rankingBtn) rankingBtn.hidden = !ctfOpen;
-      if (ctfLink) ctfLink.hidden = !ctfOpen;
-
-      if (!ctfOpen && activeModule === 'ranking') {
-        switchModule('certificados');
-      }
     }
 
     // =========================================================================
@@ -1663,7 +1587,6 @@ headers.set("Content-Security-Policy",
 
       if (tabId === 'certificados') loadPublicFiles();
       if (tabId === 'perfil') loadStoredNotes();
-      if (tabId === 'ranking') loadLeaderboard();
     }
 
     function setModuleStep(mod, stepNum) {
@@ -2074,79 +1997,8 @@ headers.set("Content-Security-Policy",
       });
     }
 
-    // =========================================================================
-    // RANKING Y VALIDACIÓN DE BANDERAS
-    // =========================================================================
-    async function loadLeaderboard() {
-      try {
-        const res = await fetch('/api/ctf/leaderboard');
-        if (!res.ok) return;
-        const data = await res.json();
-        const rows = data.leaderboard || [];
-        const podium = document.getElementById('podiumGrid');
-        const labels = ['1er puesto', '2do puesto', '3er puesto'];
-        podium.innerHTML = [0, 1, 2].map(i => {
-          const r = rows[i];
-          return `<div class="podium-card podium-${i + 1}">
-            <div style="font-weight:700; color:var(--text-secondary); font-size:var(--text-sm);">${labels[i]}</div>
-            <div style="font-size:1.1rem; font-weight:700; margin:0.25rem 0;">${r ? escapeHtml(r.alias) : 'Vacante'}</div>
-            <div style="font-size:var(--text-sm); color:var(--text-secondary);">${r ? escapeHtml(r.workstation) : '-'}</div>
-            <div style="margin-top:0.4rem; font-family:var(--font-mono); font-weight:700; color:var(--safe);">${r ? `${r.points} pts (${escapeHtml(r.elapsedFormatted || '--:--')})` : '0 pts'}</div>
-          </div>`;
-        }).join('');
-
-        const tbody = document.getElementById('leaderboardTableBody');
-        tbody.innerHTML = rows.length ? rows.map(r => `
-          <tr>
-            <td><strong>#${r.rank}</strong></td>
-            <td>${escapeHtml(r.alias)}</td>
-            <td>${escapeHtml(r.workstation)}</td>
-            <td>${r.solvedCount}</td>
-            <td>${(r.passedQuizzes || []).length}</td>
-            <td>${escapeHtml(r.elapsedFormatted || '--:--')}</td>
-            <td><strong>${r.points} pts</strong></td>
-          </tr>`).join('') : '<tr><td colspan="7" style="text-align:center; color:var(--text-secondary);">Aún no hay participantes en competencia.</td></tr>';
-      } catch (_) {}
-    }
-
-    async function autoSubmitFlag(flag) {
-      if (!classroomState.ctfUnlocked || !flag || capturedFlags.includes(flag)) return;
-      await submitFlagToServer(flag);
-    }
-
-    function submitFlagManual(e) {
-      e.preventDefault();
-      const flag = document.getElementById('flagInput').value.trim();
-      if (!flag) return;
-      requireIdentityThen(() => submitFlagToServer(flag));
-    }
-
-    async function submitFlagToServer(flag) {
-      const feedback = document.getElementById('flagFeedback');
-      try {
-        const res = await fetch('/api/ctf/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId },
-          body: JSON.stringify({ flag, sessionId })
-        });
-        const data = await res.json();
-        if (data.valid) {
-          if (!capturedFlags.includes(flag)) {
-            capturedFlags.push(flag);
-            totalPoints += data.points;
-            localStorage.setItem('unsl_ctf_flags', JSON.stringify(capturedFlags));
-            localStorage.setItem('unsl_ctf_points', String(totalPoints));
-          }
-          if (feedback) feedback.innerHTML = `<div class="notice notice-safe">${escapeHtml(data.title)} (+${data.points} pts)</div>`;
-          const inp = document.getElementById('flagInput');
-          if (inp) inp.value = '';
-          if (activeModule === 'ranking') loadLeaderboard();
-        } else if (feedback) {
-          feedback.innerHTML = `<div class="notice notice-vuln">${escapeHtml(data.message)}</div>`;
-        }
-      } catch (err) {
-        if (feedback) feedback.innerHTML = `<div class="notice notice-vuln">Error validando bandera.</div>`;
-      }
+    function autoSubmitFlag() {
+      // CTF delegada a plataforma externa
     }
 
     // =========================================================================
@@ -2190,19 +2042,17 @@ headers.set("Content-Security-Policy",
     function showDocenteControls(state) {
       document.getElementById('docenteAuthBox').hidden = true;
       document.getElementById('docenteControlsBox').hidden = false;
-      document.getElementById('docentePhaseSelect').value = state.activePhase;
+      document.getElementById('docentePhaseSelect').value = state.activePhase === 'DIA_3_CTF' ? 'LIBRE' : state.activePhase;
       document.getElementById('docenteDemoToggle').checked = Boolean(state.demoModeEnabled);
-      document.getElementById('docenteCtfToggle').checked = Boolean(state.ctfUnlocked);
     }
 
     async function updateDocentePhase() {
       const phase = document.getElementById('docentePhaseSelect').value;
       const demoMode = document.getElementById('docenteDemoToggle').checked;
-      const ctfUnlocked = document.getElementById('docenteCtfToggle').checked;
       const res = await fetch('/api/docente/phase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Docente-Password': docentePassword },
-        body: JSON.stringify({ phase, demoMode, ctfUnlocked })
+        body: JSON.stringify({ phase, demoMode })
       });
       if (res.ok) {
         classroomState = await res.json();
@@ -2211,31 +2061,6 @@ headers.set("Content-Security-Policy",
         applyPhaseLocks();
         document.getElementById('docenteFeedback').innerHTML = `<div class="notice notice-safe">Estado actualizado: ${escapeHtml(classroomState.phaseLabel)}</div>`;
       }
-    }
-
-    async function resetClassLeaderboard() {
-      if (!confirm('¿Reiniciar los puntajes del Ranking CTF para iniciar una nueva ronda?')) return;
-      const res = await fetch('/api/docente/reset-leaderboard', {
-        method: 'POST',
-        headers: { 'X-Docente-Password': docentePassword }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.state && data.state.resetEpoch) {
-          knownResetEpoch = Number(data.state.resetEpoch);
-          localStorage.setItem('unsl_reset_epoch', String(knownResetEpoch));
-          capturedFlags = [];
-          totalPoints = 0;
-          localStorage.removeItem('unsl_ctf_flags');
-          localStorage.removeItem('unsl_ctf_points');
-        }
-        document.getElementById('docenteFeedback').innerHTML = '<div class="notice notice-safe">Ranking reiniciado correctamente.</div>';
-        if (activeModule === 'ranking') loadLeaderboard();
-      }
-    }
-
-    function exportLeaderboardCsv() {
-      window.location.href = `/api/docente/export-csv?password=${encodeURIComponent(docentePassword)}`;
     }
 
     function downloadSessionReport() {
@@ -2285,7 +2110,6 @@ headers.set("Content-Security-Policy",
       }
       setInterval(() => {
         syncClassroomState();
-        if (activeModule === 'ranking' && classroomState.ctfUnlocked) loadLeaderboard();
       }, 6000);
     });
   </script>
