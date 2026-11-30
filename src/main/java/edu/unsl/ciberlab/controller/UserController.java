@@ -3,8 +3,11 @@ package edu.unsl.ciberlab.controller;
 import edu.unsl.ciberlab.config.DatabaseInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,6 +45,132 @@ public class UserController {
     public UserController(DataSource dataSource, DatabaseInitializer databaseInitializer) {
         this.dataSource = dataSource;
         this.databaseInitializer = databaseInitializer;
+    }
+
+    /**
+     * Día 1 (Módulo 2 - Paso 1): Autenticación real de estudiantes (Auth Bypass CWE-89).
+     */
+    @PostMapping("/login")
+    public ResponseEntity<Map<String, Object>> loginUser(@RequestBody Map<String, String> payload) {
+        String username = payload.getOrDefault("username", "");
+        String password = payload.getOrDefault("password", "");
+        String mode = payload.getOrDefault("mode", "vuln");
+
+        if (username.length() > MAX_INPUT_LEN || password.length() > MAX_INPUT_LEN) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "INPUT_TOO_LONG",
+                    "authenticated", false,
+                    "message", "La entrada excede el límite de " + MAX_INPUT_LEN + " caracteres."
+            ));
+        }
+
+        if ("safe".equalsIgnoreCase(mode)) {
+            return loginRemediated(username, password);
+        }
+
+        String sqlVuln = "SELECT id, username, password, role FROM users WHERE username = '"
+                + username + "' AND password = '" + password + "'";
+        log.warn("[Purple Team - ALERTA CWE-89 LOGIN] Ejecutando login vulnerable (RO): {}", sqlVuln);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("mode", "VULNERABLE (CWE-89)");
+        response.put("executedQuery", sqlVuln);
+
+        try (Connection conn = databaseInitializer.getReadOnlyConnection();
+             Statement stmt = conn.createStatement()) {
+            stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            try (ResultSet rs = stmt.executeQuery(sqlVuln)) {
+                if (rs.next()) {
+                    Object dbId = rs.getObject(1);
+                    String dbUser = rs.getString(2);
+                    String dbPass = rs.getString(3);
+                    String dbRole = rs.getString(4);
+
+                    boolean exactMatch = username.equals(dbUser) && password.equals(dbPass);
+                    Map<String, Object> userDto = new HashMap<>();
+                    userDto.put("id", dbId);
+                    userDto.put("username", dbUser);
+                    userDto.put("role", dbRole);
+
+                    response.put("status", "SUCCESS");
+                    response.put("authenticated", true);
+                    response.put("bypassed", !exactMatch);
+                    response.put("user", userDto);
+                    if (!exactMatch) {
+                        response.put("redTeamFlag", "FLAG{UNSL_SQLI_AUTH_BYPASS_2026}");
+                        response.put("securityAnalysis", "Inseguro: La inyección SQL alteró el predicado WHERE y permitió autenticarse sin conocer la contraseña.");
+                    } else {
+                        response.put("securityAnalysis", "Acceso con credenciales válidas en entorno vulnerable.");
+                    }
+                    return ResponseEntity.ok(response);
+                }
+            }
+
+            response.put("status", "AUTH_FAILED");
+            response.put("authenticated", false);
+            response.put("message", "Credenciales inválidas.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+
+        } catch (SQLException e) {
+            log.warn("[Purple Team] Error SQL durante login vulnerable: {}", e.getMessage());
+            response.put("status", "SQL_ERROR");
+            response.put("authenticated", false);
+            response.put("errorMessage", e.getMessage());
+            response.put("securityAnalysis", "Error de sintaxis SQL o instrucción bloqueada por privilegios de solo lectura.");
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    private ResponseEntity<Map<String, Object>> loginRemediated(String username, String password) {
+        String sqlSafe = "SELECT id, username, role FROM users WHERE username = ? AND password = ?";
+        Map<String, Object> response = new HashMap<>();
+        response.put("mode", "REMEDIATED (PreparedStatement)");
+        response.put("executedQuery", sqlSafe + " [Params bound safely]");
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sqlSafe)) {
+            pstmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            pstmt.setString(1, username);
+            pstmt.setString(2, password);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    Map<String, Object> userDto = new HashMap<>();
+                    userDto.put("id", rs.getInt("id"));
+                    userDto.put("username", rs.getString("username"));
+                    userDto.put("role", rs.getString("role"));
+
+                    response.put("status", "SUCCESS");
+                    response.put("authenticated", true);
+                    response.put("bypassed", false);
+                    response.put("user", userDto);
+                    response.put("securityAnalysis", "Seguro: Autenticación validada mediante PreparedStatement parametrizado.");
+                    return ResponseEntity.ok(response);
+                }
+            }
+
+            response.put("status", "AUTH_FAILED");
+            response.put("authenticated", false);
+            response.put("message", "Credenciales inválidas.");
+            response.put("securityAnalysis", "Seguro: La entrada se trató como texto literal sin alterar la consulta SQL.");
+            if (containsSqliPattern(username) || containsSqliPattern(password)) {
+                response.put("blueTeamFlag", "FLAG{UNSL_PREPARED_STATEMENT_DEFENDER_2026}");
+            }
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+
+        } catch (SQLException e) {
+            log.error("[Purple Team] Error SQL durante login remediado: {}", e.getMessage());
+            response.put("status", "ERROR");
+            response.put("authenticated", false);
+            response.put("errorMessage", e.getMessage());
+            return ResponseEntity.internalServerError().body(response);
+        }
+    }
+
+    private boolean containsSqliPattern(String value) {
+        if (value == null) return false;
+        String lower = value.toLowerCase();
+        return lower.contains("'") || lower.contains("--") || lower.contains("/*") || lower.contains(" or ");
     }
 
     @GetMapping("/search")

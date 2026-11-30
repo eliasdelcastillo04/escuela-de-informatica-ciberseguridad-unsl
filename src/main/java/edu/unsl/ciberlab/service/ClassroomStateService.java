@@ -41,11 +41,13 @@ public class ClassroomStateService {
         private final Set<String> passedQuizzes = ConcurrentHashMap.newKeySet();
         private long lastSolveEpochMs;
         private final long registeredAtEpochMs;
+        private boolean customAlias;
 
-        public Participant(String sessionId, String alias, String workstation) {
+        public Participant(String sessionId, String alias, String workstation, boolean customAlias) {
             this.sessionId = sessionId;
             this.alias = alias;
             this.workstation = workstation;
+            this.customAlias = customAlias;
             this.registeredAtEpochMs = System.currentTimeMillis();
             this.lastSolveEpochMs = this.registeredAtEpochMs;
         }
@@ -55,6 +57,8 @@ public class ClassroomStateService {
         public synchronized void setAlias(String alias) { this.alias = alias; }
         public synchronized String getWorkstation() { return workstation; }
         public synchronized void setWorkstation(String workstation) { this.workstation = workstation; }
+        public synchronized boolean isCustomAlias() { return customAlias; }
+        public synchronized void setCustomAlias(boolean customAlias) { this.customAlias = customAlias; }
         public synchronized int getTotalPoints() { return totalPoints; }
         public Set<String> getSolvedChallengeIds() { return solvedChallengeIds; }
         public Set<String> getPassedQuizzes() { return passedQuizzes; }
@@ -81,7 +85,12 @@ public class ClassroomStateService {
     private volatile boolean demoModeEnabled = false;
     private volatile boolean ctfUnlocked = false;
     private volatile long competitionStartEpochMs = System.currentTimeMillis();
+    private volatile long resetEpoch = 1L;
     private final Map<String, Participant> participants = new ConcurrentHashMap<>();
+
+    public long getResetEpoch() {
+        return resetEpoch;
+    }
 
     public WorkshopPhase getActivePhase() {
         return activePhase;
@@ -117,16 +126,22 @@ public class ClassroomStateService {
         if (cleanId.isEmpty()) {
             cleanId = UUID.randomUUID().toString();
         }
+        boolean hasExplicitAlias = alias != null && !alias.isBlank() && !alias.trim().equalsIgnoreCase("Anonimo");
         String cleanAlias = sanitizeLabel(alias, "Estudiante-" + cleanId.substring(0, Math.min(4, cleanId.length())), 32);
         String cleanPc = sanitizeLabel(workstation, "Sala-UNSL", 20);
 
         final String finalId = cleanId;
         return participants.compute(finalId, (k, existing) -> {
             if (existing == null) {
-                return new Participant(finalId, cleanAlias, cleanPc);
+                return new Participant(finalId, cleanAlias, cleanPc, hasExplicitAlias);
             }
-            existing.setAlias(cleanAlias);
-            existing.setWorkstation(cleanPc);
+            if (hasExplicitAlias) {
+                existing.setAlias(cleanAlias);
+                existing.setCustomAlias(true);
+            }
+            if (workstation != null && !workstation.isBlank()) {
+                existing.setWorkstation(cleanPc);
+            }
             return existing;
         });
     }
@@ -176,6 +191,7 @@ public class ClassroomStateService {
 
     public void resetLeaderboardScores() {
         this.competitionStartEpochMs = System.currentTimeMillis();
+        this.resetEpoch++;
         participants.values().forEach(Participant::resetScore);
     }
 
@@ -196,6 +212,7 @@ public class ClassroomStateService {
         state.put("demoModeEnabled", demoModeEnabled);
         state.put("ctfUnlocked", ctfUnlocked);
         state.put("totalParticipants", participants.size());
+        state.put("resetEpoch", resetEpoch);
         return state;
     }
 

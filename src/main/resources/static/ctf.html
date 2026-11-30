@@ -18,7 +18,9 @@
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    code { overflow-wrap: anywhere; word-break: break-word; }
 
     body {
       margin: 0;
@@ -26,10 +28,10 @@
       background: var(--crt-bg);
       color: var(--crt-green);
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 0.9375rem;
       line-height: 1.5;
-      min-height: 100vh;
-      overflow-x: hidden;
+      min-height: 100dvh;
+      overflow-x: clip;
     }
 
     #matrixBg {
@@ -37,7 +39,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      opacity: 0.16;
+      opacity: 0.14;
       pointer-events: none;
       z-index: 0;
     }
@@ -46,30 +48,24 @@
       background: #070d09;
       border: 1px solid var(--crt-border);
       border-bottom: 2px solid var(--crt-green);
-      padding: 7px 14px;
-      margin-bottom: 12px;
+      padding: 0.5rem 0.9rem;
+      margin-bottom: 0.85rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
-      font-size: 12px;
+      gap: 0.65rem;
+      font-size: 0.875rem;
     }
 
     .glitch-title {
       color: var(--crt-green-bright);
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-shadow: 1px 0 rgba(244, 63, 94, 0.7), -1px 0 rgba(56, 189, 248, 0.7);
     }
 
-    .ascii-btn:hover, .ascii-btn.active {
-      background: var(--crt-green);
-      color: #020403;
-      box-shadow: 0 0 12px rgba(34, 197, 94, 0.55);
-    }
-
-    /* Efecto CRT Scanlines & Viñeta (inspirado en ascii-magic.com/ascii) */
+    /* Efecto CRT Scanlines & Viñeta */
     body::before {
       content: "";
       position: fixed;
@@ -95,9 +91,9 @@
     }
 
     .container {
-      max-width: 1200px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 16px 20px 48px;
+      padding: 1rem 1.25rem 3rem;
       position: relative;
       z-index: 2;
     }
@@ -105,15 +101,15 @@
     .ascii-box {
       background: var(--crt-panel);
       border: 1px solid var(--crt-border);
-      padding: 14px 16px;
-      margin-bottom: 16px;
+      padding: 0.95rem 1.1rem;
+      margin-bottom: 1rem;
       box-shadow: 0 0 18px rgba(34, 197, 94, 0.06);
     }
 
     .ascii-header-grid {
       display: grid;
       grid-template-columns: 1fr auto;
-      gap: 16px;
+      gap: 1rem;
       align-items: center;
     }
     @media (max-width: 860px) { .ascii-header-grid { grid-template-columns: 1fr; } }
@@ -121,13 +117,13 @@
     .ascii-canvas-wrap {
       background: #020403;
       border: 1px solid var(--crt-border);
-      padding: 8px 12px;
-      overflow: hidden;
+      padding: 0.6rem 0.8rem;
+      overflow-x: auto;
     }
 
     #asciiRender {
       margin: 0;
-      font-size: 10.5px;
+      font-size: 0.72rem;
       line-height: 1.05;
       color: var(--crt-green-bright);
       text-shadow: 0 0 6px rgba(74, 222, 128, 0.35);
@@ -137,58 +133,68 @@
 
     .shader-bar {
       display: flex;
-      gap: 8px;
+      gap: 0.5rem;
       flex-wrap: wrap;
       align-items: center;
-      margin-top: 8px;
-      font-size: 11.5px;
+      margin-top: 0.6rem;
+      font-size: 0.875rem;
     }
 
     .ascii-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
       background: transparent;
       color: var(--crt-green);
       border: 1px solid var(--crt-green);
-      padding: 5px 11px;
+      padding: 0.35rem 0.75rem;
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 0.875rem;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.12s, color 0.12s;
+      text-decoration: none;
+      transition: background-color 140ms ease, color 140ms ease;
     }
     .ascii-btn:hover, .ascii-btn.active {
       background: var(--crt-green);
       color: #020403;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
     }
     .ascii-btn-amber { border-color: var(--crt-amber); color: var(--crt-amber); }
     .ascii-btn-amber:hover { background: var(--crt-amber); color: #020403; }
-    .ascii-btn-red { border-color: var(--crt-red); color: var(--crt-red); }
-    .ascii-btn-red:hover { background: var(--crt-red); color: #ffffff; }
 
     .ascii-input {
       width: 100%;
+      min-height: 44px;
       background: #020403;
       border: 1px solid var(--crt-border);
       color: var(--crt-green-bright);
-      padding: 8px 10px;
+      padding: 0.55rem 0.75rem;
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: max(1rem, 1em);
     }
     .ascii-input:focus { outline: none; border-color: var(--crt-green); }
 
     .main-grid {
       display: grid;
-      grid-template-columns: 320px 1fr;
-      gap: 16px;
+      grid-template-columns: 310px 1fr;
+      gap: 1rem;
       align-items: start;
     }
     @media (max-width: 920px) { .main-grid { grid-template-columns: 1fr; } }
 
     .step-item {
       border: 1px solid var(--crt-border);
-      padding: 10px 12px;
-      margin-bottom: 8px;
+      padding: 0.65rem 0.8rem;
+      margin-bottom: 0.5rem;
       cursor: pointer;
       background: #050b07;
+      width: 100%;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      font-size: 0.875rem;
     }
     .step-item.active { border-color: var(--crt-amber); background: rgba(245, 158, 11, 0.08); }
     .step-item.completed { border-color: var(--crt-green); background: rgba(34, 197, 94, 0.08); }
@@ -197,7 +203,7 @@
     .tag {
       display: inline-block;
       padding: 1px 6px;
-      font-size: 11px;
+      font-size: 0.8125rem;
       border: 1px solid currentColor;
       margin-right: 6px;
     }
@@ -205,53 +211,118 @@
     .terminal-out {
       background: #020403;
       border: 1px solid var(--crt-border);
-      padding: 10px 12px;
-      font-size: 12px;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.875rem;
       max-height: 220px;
       overflow: auto;
       white-space: pre-wrap;
       word-break: break-word;
       color: #a7f3d0;
-      margin-top: 10px;
+      margin-top: 0.65rem;
     }
 
     .next-hint-banner {
       border: 1px solid var(--crt-amber);
       background: rgba(245, 158, 11, 0.1);
       color: #fde68a;
-      padding: 12px 14px;
-      margin-top: 12px;
+      padding: 0.85rem 1rem;
+      margin-top: 0.85rem;
     }
 
+    .flag-section {
+      border-top: 1px solid var(--crt-border);
+      margin-top: 1.15rem;
+      padding-top: 1rem;
+    }
+
+    details.log-disclosure {
+      margin-top: 0.9rem;
+      border: 1px solid var(--crt-border);
+      background: #050b07;
+      padding: 0.55rem 0.85rem;
+    }
+    details.log-disclosure summary {
+      cursor: pointer;
+      color: var(--crt-cyan);
+      font-weight: 700;
+      font-size: 0.875rem;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
     .ascii-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
-      margin-top: 10px;
+      font-size: 0.875rem;
+      margin-top: 0.65rem;
     }
     .ascii-table th, .ascii-table td {
       border: 1px solid var(--crt-border);
-      padding: 6px 10px;
+      padding: 0.45rem 0.65rem;
       text-align: left;
     }
     .ascii-table th { background: rgba(34, 197, 94, 0.1); color: var(--crt-green-bright); }
 
     .podium-ascii {
       white-space: pre;
-      font-size: 12px;
+      font-size: 0.875rem;
       line-height: 1.25;
       color: var(--crt-amber);
       overflow-x: auto;
-      margin: 8px 0;
+      margin: 0.5rem 0;
+    }
+
+    dialog.crt-dialog {
+      background: var(--crt-panel);
+      color: var(--crt-green);
+      border: 2px solid var(--crt-green);
+      padding: 1.25rem;
+      max-width: 440px;
+      width: calc(100% - 2rem);
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.25);
+      font-family: var(--font-mono);
+    }
+    dialog.crt-dialog:modal { overscroll-behavior: contain; }
+    dialog.crt-dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(2, 4, 3, 0.85);
     }
 
     a { color: var(--crt-cyan); }
+
+    @media (prefers-reduced-motion: reduce) {
+      #matrixBg { display: none; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
   <canvas id="matrixBg"></canvas>
-  <div class="container">
 
+  <!-- DIÁLOGO DE REGISTRO DE OPERADOR PARA CTF -->
+  <dialog id="ctfIdentityDialog" closedby="none" class="crt-dialog" aria-labelledby="ctfIdTitle">
+    <h1 id="ctfIdTitle" style="margin:0 0 0.5rem; font-size:1.1rem; color:var(--crt-green-bright);">
+      [ AUTH // REGISTRO DE OPERADOR CTF ]
+    </h1>
+    <p style="margin:0 0 1rem; font-size:0.875rem; color:#86efac;">
+      Ingresa tu nombre o alias real y número de puesto antes de iniciar la competencia para figurar en el Ranking en vivo.
+    </p>
+    <form onsubmit="submitCtfIdentity(event)" style="display:flex; flex-direction:column; gap:0.8rem;">
+      <div>
+        <label for="ctfAliasInput" style="display:block; margin-bottom:0.25rem; font-size:0.875rem;">ALIAS / NOMBRE:</label>
+        <input id="ctfAliasInput" type="text" class="ascii-input" required maxlength="30" placeholder="Ej: Ana Gomez" autocomplete="name" autofocus>
+      </div>
+      <div>
+        <label for="ctfPcInput" style="display:block; margin-bottom:0.25rem; font-size:0.875rem;">PUESTO / PC:</label>
+        <input id="ctfPcInput" type="text" class="ascii-input" maxlength="20" placeholder="Ej: Sala8-PC11" autocomplete="off">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.25rem;">
+        <button type="submit" class="ascii-btn">[ INICIAR MISIÓN ]</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="container">
     <!-- BARRA DE CONSOLA HACKER -->
     <div class="hacker-topbar">
       <div>
@@ -261,7 +332,7 @@
         <span style="margin-left:8px;" class="glitch-title">root@fsociety:~/op-guarani-ctf#</span>
         <span style="color:#86efac;"> ./engage --target g3.unsl.edu.ar</span>
       </div>
-      <div style="color:var(--crt-cyan); font-size:11.5px;">
+      <div style="color:var(--crt-cyan); font-size:0.875rem;">
         [PROXY: LOCAL_LAB] · [C2: ONLINE] · [CLEARANCE: PURPLE_TEAM]
       </div>
     </div>
@@ -277,11 +348,12 @@
             <button type="button" class="ascii-btn active" id="sh-ascii" onclick="setShader('ascii')">[ ASCII ]</button>
             <button type="button" class="ascii-btn" id="sh-blocks" onclick="setShader('blocks')">[ BLOQUES ]</button>
             <button type="button" class="ascii-btn" id="sh-binary" onclick="setShader('binary')">[ MATRIX ]</button>
-            <span style="color:#86efac; margin-left:6px;">ESCENA:</span>
+            <span style="color:#86efac; margin-left:4px;">ESCENA:</span>
             <button type="button" class="ascii-btn active" id="sc-donut" onclick="setScene('donut')">[ DONUT 3D ]</button>
             <button type="button" class="ascii-btn" id="sc-radar" onclick="setScene('radar')">[ RADAR ]</button>
             <button type="button" class="ascii-btn" id="sc-wave" onclick="setScene('wave')">[ ONDAS ]</button>
-            <span style="margin-left:auto; color:var(--crt-amber);" id="participantStatus">PARTICIPANTE: cargando...</span>
+            <button type="button" class="ascii-btn" id="fxToggleBtn" onclick="toggleMotionFx()">[ PAUSAR FX ]</button>
+            <span style="margin-left:auto; color:var(--crt-amber);" id="participantStatus">OPERADOR: -</span>
           </div>
         </div>
 
@@ -290,10 +362,11 @@
             <div>╔══ ESTADO DE MISIÓN ══╗</div>
             <div id="progressBarAscii" style="color:var(--crt-amber); margin:4px 0;">[░░░░░░░░░░░░] 0/6</div>
             <div id="scoreAscii">SCORE: 0 PTS</div>
-            <div id="asciiSpinner" style="font-size:11.5px; color:#86efac; margin-top:4px;">⠋ ENLACE ACTIVO</div>
+            <div id="asciiSpinner" style="font-size:0.875rem; color:#86efac; margin-top:4px;">⠋ ENLACE ACTIVO</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a href="/" class="ascii-btn" style="text-decoration:none;">[ ← VOLVER AL SIU ]</a>
+            <a href="/" class="ascii-btn">[ ← VOLVER AL SIU ]</a>
+            <button type="button" class="ascii-btn ascii-btn-amber" onclick="openOperatorDialog()">[ OPERADOR ]</button>
             <button type="button" class="ascii-btn ascii-btn-amber" onclick="toggleFullscreen()">[ PROYECTOR ]</button>
           </div>
         </div>
@@ -301,8 +374,8 @@
     </div>
 
     <!-- PANTALLA DE BLOQUEO SI DOCENTE AÚN NO LIBERÓ LA CTF -->
-    <div id="ctfLockedScreen" class="ascii-box" style="display:none; text-align:center; padding:36px 20px;">
-<pre style="color:var(--crt-red); display:inline-block; text-align:left; font-size:12px;">
+    <div id="ctfLockedScreen" class="ascii-box" style="display:none; text-align:center; padding:2rem 1rem;">
+<pre style="color:var(--crt-red); display:inline-block; text-align:left; font-size:0.875rem; overflow-x:auto; max-width:100%;">
 ╔══════════════════════════════════════════════════════════════╗
 ║  [!] ACCESO DENEGADO // COMPETENCIA CTF NO LIBERADA         ║
 ║                                                              ║
@@ -310,7 +383,7 @@
 ║  Esta pantalla verificará automáticamente cada 5 segundos... ║
 ╚══════════════════════════════════════════════════════════════╝
 </pre>
-      <div style="margin-top:12px;">
+      <div style="margin-top:0.85rem;">
         <a href="/" class="ascii-btn">[ VOLVER A PRÁCTICAS DEL SIU GUARANÍ ]</a>
       </div>
     </div>
@@ -321,74 +394,69 @@
 
         <!-- COLUMNA IZQUIERDA: CADENA DE PASOS PROGRESIVOS -->
         <div class="ascii-box">
-          <div style="font-weight:700; margin-bottom:10px; color:var(--crt-green-bright);">
+          <div style="font-weight:700; margin-bottom:0.65rem; color:var(--crt-green-bright);">
             ╔══ CADENA DE EXPLOTACIÓN (6 PASOS) ══╗
           </div>
           <div id="chainStepsList">Cargando cadena...</div>
         </div>
 
-        <!-- COLUMNA DERECHA: PASO ACTIVO + MINI TERMINAL + VALIDADOR -->
+        <!-- COLUMNA DERECHA: PASO ACTIVO INTEGRADO (EXPLORACIÓN + MINI TERMINAL + SUBMIT FLAG) -->
         <div>
           <div class="ascii-box" id="activeStepPanel">
             <div style="color:var(--crt-amber);">Cargando misión...</div>
           </div>
 
-          <!-- VALIDADOR DE BANDERA -->
-          <div class="ascii-box">
-            <div style="font-weight:700; color:var(--crt-green-bright); margin-bottom:8px;">
-              ╔══ VALIDADOR DE BANDERAS (DESCIFRA EL SIGUIENTE PASO) ══╗
-            </div>
-            <form onsubmit="submitCtfFlag(event)" style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input id="ctfFlagInput" type="text" class="ascii-input" style="flex:1; min-width:220px;" placeholder="FLAG{...}">
-              <button type="submit" class="ascii-btn">[ SUBMIT FLAG ]</button>
-            </form>
-            <div id="ctfFlagResult" style="margin-top:10px;"></div>
-          </div>
-
-          <!-- LOG DE INTRUSIÓN EN VIVO -->
-          <div class="ascii-box">
-            <div style="font-weight:700; color:var(--crt-cyan); margin-bottom:6px;">
-              ╔══ INTRUSION_LOG // TELEMETRÍA EN VIVO ══╗
-            </div>
-            <div id="intrusionLog" class="terminal-out" style="max-height:130px; margin-top:0; color:#86efac;"></div>
-          </div>
+          <details class="log-disclosure">
+            <summary>[+] INTRUSION_LOG // TELEMETRÍA DE RED EN VIVO</summary>
+            <div id="intrusionLog" class="terminal-out" style="max-height:140px; color:#86efac;"></div>
+          </details>
         </div>
       </div>
 
       <!-- RANKING EN TIEMPO REAL ASCII -->
-      <div class="ascii-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div class="ascii-box" style="margin-top:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem;">
           <strong style="color:var(--crt-amber);">╔══ PODIO &amp; RANKING EN VIVO (TOP 3 PREMIACIÓN) ══╗</strong>
           <button type="button" class="ascii-btn" onclick="loadAsciiLeaderboard()">[ ↻ REFRESCAR ]</button>
         </div>
         <pre id="asciiPodium" class="podium-ascii"></pre>
-        <table class="ascii-table">
-          <thead>
-            <tr><th>POS</th><th>ALIAS</th><th>PUESTO</th><th>PASOS/RETOS</th><th>TIEMPO</th><th>PUNTAJE</th></tr>
-          </thead>
-          <tbody id="asciiLeaderboardBody"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="ascii-table">
+            <thead>
+              <tr><th>POS</th><th>ALIAS</th><th>PUESTO</th><th>PASOS/RETOS</th><th>TIEMPO</th><th>PUNTAJE</th></tr>
+            </thead>
+            <tbody id="asciiLeaderboardBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
-  <pre id="asciiFireworksOverlay" style="display:none; position:fixed; inset:0; margin:0; padding:24px; background:rgba(2,4,3,0.72); color:#4ade80; font-size:13px; line-height:1.15; z-index:9997; pointer-events:none; text-align:center; overflow:hidden;"></pre>
+  <pre id="asciiFireworksOverlay" style="display:none; position:fixed; inset:0; margin:0; padding:24px; background:rgba(2,4,3,0.72); color:#4ade80; font-size:0.9375rem; line-height:1.15; z-index:9997; pointer-events:none; text-align:center; overflow:hidden;"></pre>
 
   <script>
     // =========================================================================
-    // MOTOR ASCII MAGIC (DONUT 3D + RADAR + ONDAS + CONFETI + SPINNER + TYPEWRITER)
+    // MOTOR ASCII MAGIC (DONUT 3D + RADAR + ONDAS + CONFETI + SPINNER)
     // =========================================================================
     let currentShader = 'ascii';
     let currentScene = 'donut';
     let animTick = 0;
     let donutA = 0, donutB = 0;
     const brailleFrames = ['⠋','⠙','⠹','⠸','⠼','⠴','⠦','⠧','⠇','⠏'];
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let fxPaused = prefersReducedMotion;
+
+    function toggleMotionFx() {
+      fxPaused = !fxPaused;
+      document.getElementById('fxToggleBtn').textContent = fxPaused ? '[ REANUDAR FX ]' : '[ PAUSAR FX ]';
+    }
 
     function setShader(sh) {
       currentShader = sh;
       ['ascii', 'blocks', 'binary'].forEach(id => {
         document.getElementById('sh-' + id).classList.toggle('active', id === sh);
       });
+      if (fxPaused) renderAsciiMagicFrame(true);
     }
 
     function setScene(sc) {
@@ -396,6 +464,7 @@
       ['donut', 'radar', 'wave'].forEach(id => {
         document.getElementById('sc-' + id).classList.toggle('active', id === sc);
       });
+      if (fxPaused) renderAsciiMagicFrame(true);
     }
 
     function renderDonutAscii(ramp) {
@@ -419,8 +488,10 @@
           }
         }
       }
-      donutA += 0.05;
-      donutB += 0.03;
+      if (!fxPaused) {
+        donutA += 0.05;
+        donutB += 0.03;
+      }
       let out = '';
       for (let k = 0; k < W * H; k++) {
         out += (k % W === W - 1) ? '\n' : b[k];
@@ -428,7 +499,8 @@
       return out;
     }
 
-    function renderAsciiMagicFrame() {
+    function renderAsciiMagicFrame(force = false) {
+      if (fxPaused && !force) return;
       const sp = document.getElementById('asciiSpinner');
       if (sp) sp.textContent = `${brailleFrames[animTick % brailleFrames.length]} ENLACE ACTIVO // PORT:8080`;
 
@@ -501,6 +573,7 @@
     }
 
     function triggerAsciiFireworks(title) {
+      if (fxPaused) return;
       const overlay = document.getElementById('asciiFireworksOverlay');
       overlay.style.display = 'block';
       let ticks = 0;
@@ -516,7 +589,7 @@
         }
         overlay.textContent = frame;
         ticks++;
-        if (ticks >= 14) {
+        if (ticks >= 12) {
           clearInterval(timer);
           overlay.style.display = 'none';
         }
@@ -524,6 +597,10 @@
     }
 
     function typeWriterEffect(el, text) {
+      if (fxPaused) {
+        el.textContent = text;
+        return;
+      }
       el.textContent = '';
       let idx = 0;
       const iv = setInterval(() => {
@@ -533,33 +610,109 @@
     }
 
     // =========================================================================
-    // ESTADO Y CADENA DIDÁCTICA CTF
+    // ESTADO, REGISTRO DE OPERADOR Y CADENA PROGRESIVA
     // =========================================================================
     let sessionId = localStorage.getItem('unsl_session_id') || '';
-    let alias = localStorage.getItem('unsl_alias') || 'Anonimo';
+    if (!sessionId) {
+      sessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('ctf-' + Math.random().toString(36).slice(2, 10));
+      localStorage.setItem('unsl_session_id', sessionId);
+    }
+    let alias = localStorage.getItem('unsl_alias') || '';
     let workstation = localStorage.getItem('unsl_pc') || 'Sala-UNSL';
+    let hasCustomAlias = localStorage.getItem('unsl_alias_confirmed') === 'true' && Boolean(alias);
+    let knownResetEpoch = Number(localStorage.getItem('unsl_reset_epoch') || '1');
+
     let chainData = null;
     let selectedStepOrder = null;
     let hintRevealCount = 0;
 
+    function openOperatorDialog() {
+      document.getElementById('ctfAliasInput').value = hasCustomAlias ? alias : '';
+      document.getElementById('ctfPcInput').value = workstation || 'Sala-UNSL';
+      document.getElementById('ctfIdentityDialog').showModal();
+    }
+
     async function ensureParticipantSession() {
-      if (!sessionId) {
-        const res = await fetch('/api/ctf/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ alias, workstation })
-        });
-        const data = await res.json();
-        sessionId = data.sessionId;
-        alias = data.alias;
-        localStorage.setItem('unsl_session_id', sessionId);
-        localStorage.setItem('unsl_alias', alias);
+      try {
+        const res = await fetch(`/api/ctf/me?sessionId=${encodeURIComponent(sessionId)}`);
+        const me = await res.json();
+        if (me.registered && me.customAlias) {
+          hasCustomAlias = true;
+          alias = me.alias;
+          workstation = me.workstation || workstation;
+          localStorage.setItem('unsl_alias', alias);
+          localStorage.setItem('unsl_pc', workstation);
+          localStorage.setItem('unsl_alias_confirmed', 'true');
+        }
+      } catch (_) {}
+
+      if (hasCustomAlias) {
+        await registerOnServer(alias, workstation);
+      } else {
+        openOperatorDialog();
       }
-      document.getElementById('participantStatus').textContent = `OPERADOR: ${alias} (${workstation})`;
+      updateOperatorStatus();
+    }
+
+    async function registerOnServer(regAlias, regPc) {
+      const res = await fetch('/api/ctf/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, alias: regAlias, workstation: regPc })
+      });
+      const data = await res.json();
+      sessionId = data.sessionId;
+      alias = data.alias;
+      workstation = data.workstation;
+      hasCustomAlias = Boolean(data.customAlias);
+      localStorage.setItem('unsl_session_id', sessionId);
+      localStorage.setItem('unsl_alias', alias);
+      localStorage.setItem('unsl_pc', workstation);
+      if (hasCustomAlias) localStorage.setItem('unsl_alias_confirmed', 'true');
+      if (data.resetEpoch) {
+        knownResetEpoch = Number(data.resetEpoch);
+        localStorage.setItem('unsl_reset_epoch', String(knownResetEpoch));
+      }
+      updateOperatorStatus();
+    }
+
+    async function submitCtfIdentity(e) {
+      e.preventDefault();
+      const inputAlias = document.getElementById('ctfAliasInput').value.trim();
+      const inputPc = document.getElementById('ctfPcInput').value.trim() || 'Sala-UNSL';
+      if (!inputAlias) return;
+
+      await registerOnServer(inputAlias, inputPc);
+      document.getElementById('ctfIdentityDialog').close();
+      await loadChain();
+      await loadAsciiLeaderboard();
+    }
+
+    function updateOperatorStatus() {
+      document.getElementById('participantStatus').textContent = hasCustomAlias
+        ? `OPERADOR: ${alias} (${workstation})`
+        : 'OPERADOR: SIN IDENTIFICAR';
+    }
+
+    async function checkClassroomEpoch() {
+      try {
+        const res = await fetch('/api/classroom/state');
+        const st = await res.json();
+        if (st.resetEpoch && Number(st.resetEpoch) !== knownResetEpoch) {
+          knownResetEpoch = Number(st.resetEpoch);
+          localStorage.setItem('unsl_reset_epoch', String(knownResetEpoch));
+          localStorage.removeItem('unsl_ctf_flags');
+          localStorage.removeItem('unsl_ctf_points');
+          selectedStepOrder = null;
+          hintRevealCount = 0;
+          document.getElementById('scoreAscii').textContent = 'SCORE: 0 PTS';
+        }
+      } catch (_) {}
     }
 
     async function loadChain() {
       try {
+        await checkClassroomEpoch();
         const res = await fetch(`/api/ctf/chain?sessionId=${encodeURIComponent(sessionId)}`);
         if (res.status === 403) {
           document.getElementById('ctfLockedScreen').style.display = 'block';
@@ -593,12 +746,13 @@
         const isSel = s.stepOrder === selectedStepOrder;
         const icon = s.status === 'COMPLETED' ? '[✓]' : (s.status === 'ACTIVE' ? '[>]' : '[X]');
         const cls = s.status.toLowerCase() + (isSel ? ' active' : '');
-        return `<div class="step-item ${cls}" onclick="selectStep(${s.stepOrder}, '${s.status}')">
+        const dis = s.status === 'LOCKED' ? 'disabled' : '';
+        return `<button type="button" class="step-item ${cls}" ${dis} onclick="selectStep(${s.stepOrder}, '${s.status}')">
           <div><strong>${icon} ${escapeHtml(s.title)}</strong></div>
-          <div style="font-size:11.5px; color:#86efac; margin-top:3px;">
+          <div style="font-size:0.8125rem; color:#86efac; margin-top:3px;">
             <span class="tag">${escapeHtml(s.cwe)}</span> ${s.points} PTS · ${s.status}
           </div>
-        </div>`;
+        </button>`;
       }).join('');
     }
 
@@ -618,7 +772,7 @@
       if (step.status === 'COMPLETED') {
         panel.innerHTML = `
           <div style="color:var(--crt-green-bright); font-weight:700;">✓ ${escapeHtml(step.title)} [RESUELTO · +${step.points} PTS]</div>
-          <p style="margin:10px 0;"><strong>Aprendizaje clave:</strong> ${escapeHtml(step.didacticNote || '')}</p>
+          <p style="margin:0.7rem 0;"><strong>Aprendizaje clave:</strong> ${escapeHtml(step.didacticNote || '')}</p>
           <div class="next-hint-banner">
             <strong>🔓 PISTA DESCIFRADA PARA EL SIGUIENTE PASO:</strong><br>
             ${escapeHtml(step.nextHint || '')}
@@ -629,28 +783,36 @@
       const hints = step.conceptualHints || [];
       panel.innerHTML = `
         <div style="color:var(--crt-amber); font-weight:700;">&gt;_ ${escapeHtml(step.title)} (${step.points} PTS)</div>
-        <p style="margin:10px 0;">${escapeHtml(step.briefing)}</p>
-        <div style="border-left:2px solid var(--crt-cyan); padding-left:10px; color:#bae6fd; font-size:12.5px; margin-bottom:12px;">
+        <p style="margin:0.7rem 0;">${escapeHtml(step.briefing)}</p>
+        <div style="border-left:2px solid var(--crt-cyan); padding-left:0.65rem; color:#bae6fd; font-size:0.875rem; margin-bottom:0.85rem;">
           <strong>Base didáctica:</strong> ${escapeHtml(step.didacticNote)}
         </div>
 
-        <div style="margin-bottom:12px;">
-          <button type="button" class="ascii-btn ascii-btn-amber" onclick="revealStepHint()">[ 💡 PEDIR PISTA (${Math.min(hintRevealCount + 1, hints.length)}/${hints.length}) ]</button>
-          <div id="stepHintsOut" style="margin-top:8px; color:#fde68a; font-size:12.5px;"></div>
+        <div style="margin-bottom:0.9rem;">
+          <button type="button" class="ascii-btn ascii-btn-amber" id="stepHintBtn" onclick="revealStepHint()">[ 💡 PEDIR PISTA (${Math.min(hintRevealCount + 1, hints.length)}/${hints.length}) ]</button>
+          <div id="stepHintsOut" style="margin-top:0.55rem; color:#fde68a; font-size:0.875rem;"></div>
         </div>
 
-        <div style="border-top:1px solid var(--crt-border); padding-top:12px;">
-          <div style="font-size:12px; color:#86efac; margin-bottom:6px;">COMANDO CURL SUGERIDO (Terminal Linux):</div>
-          <div style="background:#020403; border:1px solid var(--crt-border); padding:8px; font-size:11.5px; overflow-x:auto;">${escapeHtml(step.suggestedCurl)}</div>
+        <div style="border-top:1px solid var(--crt-border); padding-top:0.85rem;">
+          <div style="font-size:0.875rem; color:#86efac; margin-bottom:0.4rem;">MINI-TERMINAL DE PRUEBA RÁPIDA (${escapeHtml(step.endpointType)}):</div>
+          <form onsubmit="runMiniTerminal(event, '${step.endpointType}')" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <input id="miniTermInput" type="text" class="ascii-input" style="flex:1; min-width:210px;"
+                   placeholder="Ingresa tu payload aquí..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+            <button type="submit" class="ascii-btn">[ EJECUTAR ]</button>
+          </form>
+          <div id="miniTermOutput" class="terminal-out" style="display:none;"></div>
+        </div>
 
-          <div style="margin-top:12px;">
-            <div style="font-size:12px; color:#86efac; margin-bottom:6px;">MINI-TERMINAL DE PRUEBA RÁPIDA (${escapeHtml(step.endpointType)}):</div>
-            <form onsubmit="runMiniTerminal(event, '${step.endpointType}')" style="display:flex; gap:8px;">
-              <input id="miniTermInput" type="text" class="ascii-input" placeholder="Ingresa tu payload aquí...">
-              <button type="submit" class="ascii-btn">[ EJECUTAR ]</button>
-            </form>
-            <div id="miniTermOutput" class="terminal-out" style="display:none;"></div>
+        <div class="flag-section">
+          <div style="font-size:0.875rem; font-weight:700; color:var(--crt-green-bright); margin-bottom:0.45rem;">
+            VALIDAR BANDERA OBTENIDA:
           </div>
+          <form onsubmit="submitCtfFlag(event)" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <input id="ctfFlagInput" type="text" class="ascii-input" style="flex:1; min-width:210px;"
+                   placeholder="FLAG{...}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            <button type="submit" class="ascii-btn">[ SUBMIT FLAG ]</button>
+          </form>
+          <div id="ctfFlagResult" style="margin-top:0.65rem;"></div>
         </div>`;
     }
 
@@ -658,7 +820,13 @@
       const step = (chainData?.steps || []).find(s => s.stepOrder === selectedStepOrder);
       const hints = step?.conceptualHints || [];
       if (hintRevealCount < hints.length) hintRevealCount++;
-      document.getElementById('stepHintsOut').innerHTML = hints.slice(0, hintRevealCount).map(h => `<div>• ${escapeHtml(h)}</div>`).join('');
+      document.getElementById('stepHintsOut').innerHTML = hints.slice(0, hintRevealCount).map(h => `<div style="margin-top:4px;">• ${escapeHtml(h)}</div>`).join('');
+      const btn = document.getElementById('stepHintBtn');
+      if (btn) {
+        btn.textContent = hintRevealCount < hints.length
+          ? `[ 💡 PEDIR PISTA (${hintRevealCount + 1}/${hints.length}) ]`
+          : `[ 💡 PISTAS VISIBLES (${hints.length}/${hints.length}) ]`;
+      }
     }
 
     async function runMiniTerminal(e, type) {
@@ -691,6 +859,10 @@
 
     async function submitCtfFlag(e) {
       e.preventDefault();
+      if (!hasCustomAlias) {
+        openOperatorDialog();
+        return;
+      }
       const flag = document.getElementById('ctfFlagInput').value.trim();
       const resBox = document.getElementById('ctfFlagResult');
       if (!flag) return;
@@ -773,8 +945,8 @@
       while (box.children.length > 25) box.removeChild(box.lastChild);
     }
 
-    // Lluvia Matrix sutil de fondo
     function initMatrixRain() {
+      if (prefersReducedMotion) return;
       const c = document.getElementById('matrixBg');
       const ctx = c.getContext('2d');
       const resize = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
@@ -786,6 +958,7 @@
       let drops = Array(Math.ceil(window.innerWidth / fontSize)).fill(1);
 
       setInterval(() => {
+        if (fxPaused) return;
         ctx.fillStyle = 'rgba(4, 7, 5, 0.08)';
         ctx.fillRect(0, 0, c.width, c.height);
         ctx.fillStyle = '#22c55e';
@@ -800,9 +973,11 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      if (fxPaused) document.getElementById('fxToggleBtn').textContent = '[ REANUDAR FX ]';
       initMatrixRain();
-      setInterval(renderAsciiMagicFrame, 90);
-      logIntrusion('SYS', 'Terminal OP_GUARANI inicializada. Conectando al objetivo...');
+      renderAsciiMagicFrame(true);
+      setInterval(() => renderAsciiMagicFrame(false), 90);
+      logIntrusion('SYS', 'Terminal OP_GUARANI inicializada.');
       await ensureParticipantSession();
       await loadChain();
       await loadAsciiLeaderboard();

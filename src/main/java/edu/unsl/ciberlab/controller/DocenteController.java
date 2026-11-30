@@ -122,7 +122,7 @@ public class DocenteController {
 
         List<Map<String, Object>> rows = classroomState.getLeaderboard();
         StringBuilder csv = new StringBuilder();
-        csv.append("Puesto,Alias,PuestoTrabajo,Puntaje,RetosResueltos,QuizzesAprobados,UltimaCaptura\n");
+        csv.append("Puesto,Alias,PuestoTrabajo,Puntaje,RetosResueltos,QuizzesAprobados,TiempoResolucion,Segundos,UltimaCaptura\n");
         for (Map<String, Object> row : rows) {
             csv.append(row.get("rank")).append(',')
                .append(escapeCsv(String.valueOf(row.get("alias")))).append(',')
@@ -130,6 +130,8 @@ public class DocenteController {
                .append(row.get("points")).append(',')
                .append(row.get("solvedCount")).append(',')
                .append(((List<?>) row.get("passedQuizzes")).size()).append(',')
+               .append(escapeCsv(String.valueOf(row.get("elapsedFormatted")))).append(',')
+               .append(row.get("elapsedSeconds")).append(',')
                .append(escapeCsv(String.valueOf(row.get("lastSolveIso")))).append('\n');
         }
 

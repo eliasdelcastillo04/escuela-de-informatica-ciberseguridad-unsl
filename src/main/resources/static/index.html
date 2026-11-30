@@ -3,1097 +3,1535 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIU Guaraní - Laboratorio Seguridad Web | UNSL</title>
+  <title>Laboratorio de Seguridad Web | UNSL</title>
   <style>
     :root {
-      --siu-blue: #0093dc;
-      --siu-blue-dark: #0077b5;
-      --siu-bg: #ffffff;
-      --siu-surface: #f9fafb;
-      --siu-border: #e5e7eb;
-      --siu-text: #1f2937;
-      --siu-muted: #6b7280;
-      --siu-info-bg: #fcf8e3;
-      --siu-info-border: #faebcc;
-      --red-team: #e11d48;
-      --blue-team: #059669;
-      --amber: #d97706;
-      --font-sans: "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif;
+      --bg-page: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #0066a4;
+      --accent-hover: #004f80;
+      --accent-soft: #e0f2fe;
+      --vuln: #be123c;
+      --vuln-soft: #fff1f2;
+      --vuln-border: #fecdd3;
+      --safe: #047857;
+      --safe-soft: #ecfdf5;
+      --safe-border: #a7f3d0;
+      --warn: #92400e;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --text-heading: 1.25rem;
+      --text-body: 1rem;
+      --text-sm: 0.875rem;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
+    html {
+      scroll-behavior: smooth;
+    }
 
     body {
       margin: 0;
-      padding: 0 0 64px 0;
-      background: var(--siu-bg);
-      color: var(--siu-text);
+      min-height: 100dvh;
+      overflow-x: clip;
+      background: var(--bg-page);
+      color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: 14px;
-      line-height: 1.5;
+      font-size: var(--text-body);
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
-    a { color: var(--siu-blue); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    code {
+    code, pre {
       font-family: var(--font-mono);
-      font-size: 12.5px;
-      background: #f1f5f9;
-      color: #0f172a;
-      padding: 1px 5px;
-      border-radius: 3px;
+      font-size: var(--text-sm);
     }
 
-    /* HEADER INSTITUCIONAL UNSL */
-    .siu-header {
+    code {
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      padding: 0.12rem 0.4rem;
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* HEADER Y BARRA DE NAVEGACIÓN */
+    .site-chrome {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar {
       max-width: 1180px;
       margin: 0 auto;
-      padding: 14px 24px;
+      padding: 0.5rem 1.25rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 0.75rem;
       flex-wrap: wrap;
     }
-    .siu-brand { display: flex; align-items: center; gap: 18px; }
-    .unsl-shield { width: 48px; height: 55px; flex-shrink: 0; }
-    .siu-university-title {
-      margin: 0;
-      font-size: clamp(1.35rem, 2.6vw, 2rem);
-      font-weight: 700;
-      color: var(--siu-blue);
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-    }
-    .siu-subtitle {
-      font-size: 12.5px;
-      color: var(--siu-muted);
-      margin-top: 2px;
+
+    @media (min-width: 900px) {
+      .topbar { flex-wrap: nowrap; }
     }
 
-    .header-badges { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .phase-pill {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      color: #334155;
-      padding: 5px 11px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .student-pill {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e40af;
-      padding: 5px 11px;
-      border-radius: 20px;
-      font-size: 12.5px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-    .session-pill {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #065f46;
-      padding: 5px 11px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .session-pill.active { display: inline-flex; }
-
-    /* NAVEGACIÓN */
-    .siu-nav-wrapper {
-      border-top: 1px solid var(--siu-border);
-      border-bottom: 1px solid var(--siu-border);
-      background: #fcfcfc;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .siu-nav {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 24px;
+    .brand {
       display: flex;
-      align-items: stretch;
-      overflow-x: auto;
-    }
-    .siu-tab {
-      background: transparent;
-      border: none;
-      border-right: 1px solid var(--siu-border);
-      padding: 11px 16px;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      color: #4b5563;
-      cursor: pointer;
-      white-space: nowrap;
-      display: inline-flex;
       align-items: center;
-      gap: 6px;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-    .siu-tab:first-child { border-left: 1px solid var(--siu-border); }
-    .siu-tab:hover { background: #f3f4f6; color: #111827; }
-    .siu-tab.active { background: var(--siu-blue); color: #ffffff; font-weight: 600; }
-    .siu-tab.locked { opacity: 0.5; cursor: not-allowed; background: #f8fafc; color: #9ca3af; }
-    .tab-step-badge {
-      font-size: 11px;
-      padding: 1px 6px;
-      border-radius: 10px;
-      background: rgba(0, 0, 0, 0.08);
-      font-weight: 600;
-    }
-    .siu-tab.active .tab-step-badge { background: rgba(255, 255, 255, 0.24); }
-
-    /* CONTENEDOR PRINCIPAL */
-    .siu-main { max-width: 1180px; margin: 0 auto; padding: 24px 24px 48px; }
-    .tab-panel { display: none; animation: fadeIn 0.16s ease-out; }
-    .tab-panel.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
-
-    .section-heading {
-      margin: 0 0 12px 0;
-      font-size: 19px;
-      font-weight: 600;
-      color: #374151;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #eeeeee;
+      gap: 0.7rem;
+      min-width: 0;
     }
 
-    .siu-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
-    .siu-acceso-grid { display: grid; grid-template-columns: 330px 1fr; gap: 36px; align-items: start; }
-    @media (max-width: 860px) {
-      .siu-grid-2, .siu-acceso-grid { grid-template-columns: 1fr; gap: 20px; }
+    .unsl-shield {
+      width: 32px;
+      height: 37px;
+      flex-shrink: 0;
     }
 
-    .form-group { margin-bottom: 13px; }
-    .form-label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; color: #374151; }
-    .form-control {
-      width: 100%;
-      padding: 8px 10px;
-      font-size: 13.5px;
-      font-family: var(--font-sans);
-      color: #111827;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
+    .brand-title {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.15;
+      white-space: nowrap;
     }
-    .form-control:focus { outline: none; border-color: var(--siu-blue); box-shadow: 0 0 0 2px rgba(0, 147, 220, 0.16); }
 
-    .btn-siu {
+    .brand-sub {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 520px) {
+      .brand-title, .brand-sub { white-space: normal; }
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .phase-status {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      padding-inline: 0.35rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .btn-ghost {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 7px 15px;
-      font-size: 13px;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      white-space: nowrap;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--text-sm);
       font-weight: 600;
-      font-family: var(--font-sans);
-      color: #ffffff;
-      background: linear-gradient(to bottom, #2ca3d4, #0077b5);
-      border: 1px solid #00669e;
-      border-radius: 4px;
       cursor: pointer;
-    }
-    .btn-siu:hover { filter: brightness(1.06); }
-    .btn-secondary {
-      background: #f3f4f6;
-      color: #374151;
-      border: 1px solid #d1d5db;
-    }
-    .btn-secondary:hover { background: #e5e7eb; filter: none; }
-    .btn-danger { background: #dc2626; border-color: #b91c1c; }
-    .btn-success { background: #059669; border-color: #047857; }
-
-    .siu-card {
-      background: #ffffff;
-      border: 1px solid var(--siu-border);
-      border-radius: 6px;
-      padding: 18px 20px;
-      margin-top: 16px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      text-decoration: none;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
     }
 
-    /* BLOQUE DIDÁCTICO: OBJETIVOS Y RÚBRICA DE 4 ETAPAS */
-    .didactic-banner {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-left: 4px solid var(--siu-blue);
-      border-radius: 6px;
-      padding: 14px 18px;
-      margin-bottom: 18px;
+    .btn-ghost:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
     }
-    .didactic-banner h3 { margin: 0 0 6px 0; font-size: 14.5px; color: #0f172a; }
-    .didactic-stages {
+
+    .btn-ctf-link {
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+      color: var(--safe);
+    }
+
+    .btn-ctf-link:hover {
+      background: #d1fae5;
+      border-color: var(--safe);
+    }
+
+    /* TABS PRINCIPALES (MÓDULOS) */
+    .tablist-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .module-tablist {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .stage-pill {
-      font-size: 11.5px;
-      padding: 3px 9px;
-      border-radius: 4px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      color: #475569;
-      font-weight: 600;
-    }
-
-    /* DIFF DE CÓDIGO (ANTES VS DESPUÉS) */
-    .diff-box {
-      margin-top: 16px;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      overflow: hidden;
-    }
-    .diff-header {
-      background: #f1f5f9;
-      padding: 8px 14px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #334155;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-    }
-    .diff-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: #0f172a;
-      color: #e2e8f0;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      line-height: 1.5;
-    }
-    @media (max-width: 800px) { .diff-grid { grid-template-columns: 1fr; } }
-    .diff-col { padding: 12px 14px; overflow-x: auto; }
-    .diff-col.vuln { border-right: 1px solid #334155; background: rgba(225, 29, 72, 0.08); }
-    .diff-col.safe { background: rgba(16, 185, 129, 0.08); }
-    .diff-col pre { margin: 6px 0 0 0; white-space: pre-wrap; word-break: break-word; }
-
-    /* CUESTIONARIOS FORMATIVOS */
-    .quiz-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 16px 18px;
-      margin-top: 18px;
-    }
-    .quiz-q { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; }
-    .quiz-q:last-of-type { border-bottom: none; margin-bottom: 8px; }
-    .quiz-opt { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; cursor: pointer; font-size: 13px; }
-
-    /* ALERTAS Y TABLAS */
-    .alert-box { padding: 11px 14px; border-radius: 5px; margin-top: 12px; font-size: 13px; }
-    .alert-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
-    .alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
-    .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
-    .alert-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
-
-    .siu-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
-    .siu-table th, .siu-table td { padding: 8px 11px; border: 1px solid var(--siu-border); text-align: left; }
-    .siu-table th { background: #f8fafc; font-weight: 600; color: #374151; }
-
-    .code-viewer {
-      background: #111827;
-      color: #e5e7eb;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      line-height: 1.5;
-      padding: 14px;
-      border-radius: 5px;
+      gap: 0.25rem;
       overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-      margin-top: 12px;
+      scrollbar-width: none;
     }
 
-    .xss-wall-item {
-      border: 1px solid var(--siu-border);
-      background: #f9fafb;
-      padding: 10px 14px;
-      border-radius: 4px;
-      margin-top: 8px;
-    }
+    .module-tablist::-webkit-scrollbar { display: none; }
 
-    /* RANKING PODIO (DÍA 3 CTF) */
-    .podium-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin: 16px 0 22px;
-    }
-    @media (max-width: 720px) { .podium-grid { grid-template-columns: 1fr; } }
-    .podium-card {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 16px;
-      text-align: center;
-      background: #ffffff;
-    }
-    .podium-1 { border-top: 4px solid #eab308; background: #fefce8; }
-    .podium-2 { border-top: 4px solid #94a3b8; background: #f8fafc; }
-    .podium-3 { border-top: 4px solid #d97706; background: #fffbeb; }
-    .podium-rank { font-size: 24px; font-weight: 800; }
-    .podium-alias { font-size: 16px; font-weight: 700; margin: 4px 0; color: #0f172a; }
-    .podium-pts { font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--blue-team); }
-
-    /* MANUAL FSOCIETY + PANEL DOCENTE */
-    .mrrobot-manual {
-      background: #09090b;
-      color: #e4e4e7;
-      border: 1px solid #27272a;
-      border-radius: 6px;
-      padding: 20px 24px;
-      font-family: var(--font-mono);
-    }
-    .mrrobot-manual code { background: #18181b; color: #22c55e; }
-    .mrrobot-btn {
-      background: #e11d48;
-      color: #ffffff;
-      border: 1px solid #be123c;
-      padding: 8px 14px;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      font-weight: 700;
-      border-radius: 4px;
+    .module-tab {
+      position: relative;
+      flex: none;
+      min-height: 46px;
+      padding: 0.65rem 1rem;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-secondary);
       cursor: pointer;
+      white-space: nowrap;
+      transition: color 160ms var(--ease), background-color 160ms var(--ease);
     }
 
-    /* TUTOR INFERIOR PURPLE TEAM */
-    .tutor-bar {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: rgba(15, 23, 42, 0.97);
-      color: #e2e8f0;
-      border-top: 2px solid var(--red-team);
-      z-index: 1000;
-      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.28);
+    .module-tab:hover {
+      color: var(--text-primary);
+      background: var(--surface-subtle);
     }
-    .tutor-bar-header {
-      max-width: 1180px;
+
+    .module-tab[aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    .module-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    .module-tab.locked {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* CONTENEDOR PRINCIPAL ENFOCADO */
+    .workspace {
+      max-width: 860px;
       margin: 0 auto;
-      padding: 10px 24px;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .module-panel[hidden] { display: none; }
+
+    .module-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .module-title {
+      margin: 0 0 0.35rem;
+      font-size: clamp(1.45rem, 2.5vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .module-desc {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--text-secondary);
+      font-size: var(--text-body);
+    }
+
+    /* STEPPER Y BARRA DE MODO INTEGRADA */
+    .step-controls-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.75rem;
+    }
+
+    .stepper {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .step-btn {
+      min-height: 44px;
+      padding: 0.45rem 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+    }
+
+    .step-btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .step-btn[aria-current="step"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .practice-toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
+      gap: 0.75rem;
+      flex-wrap: wrap;
     }
-    .tutor-pill {
-      background: rgba(225, 29, 72, 0.18);
-      border: 1px solid rgba(244, 63, 94, 0.5);
-      color: #fda4af;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 5px;
-    }
-    .ctf-score-badge {
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      color: #34d399;
-      padding: 3px 10px;
-      border-radius: 5px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .tutor-drawer-body {
-      display: none;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 24px 18px;
-      border-top: 1px solid rgba(255,255,255,0.08);
-      max-height: 55vh;
-      overflow-y: auto;
-    }
-    .tutor-bar.open .tutor-drawer-body {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 16px;
-      padding-top: 14px;
-    }
-    @media (max-width: 900px) { .tutor-bar.open .tutor-drawer-body { grid-template-columns: 1fr; } }
-
-    .tutor-box {
-      background: #1e293b;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 8px;
-      padding: 14px 16px;
-    }
-    .tutor-box code { background: rgba(255,255,255,0.1); color: #fda4af; }
-    .step-chip {
-      background: rgba(255,255,255,0.05);
-      color: #cbd5e1;
-      border: 1px solid rgba(255,255,255,0.12);
-      padding: 5px 10px;
-      border-radius: 5px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .step-chip.active { background: rgba(225,29,72,0.22); color: #fecdd3; border-color: #f43f5e; font-weight: 600; }
-    .step-chip.completed { border-color: #10b981; color: #34d399; }
-    .step-chip.locked { opacity: 0.45; cursor: not-allowed; }
 
     .mode-switch {
       display: inline-flex;
-      background: rgba(0,0,0,0.3);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 6px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
       padding: 3px;
     }
-    .mode-btn {
+
+    .mode-option {
+      min-height: 40px;
+      padding: 0.4rem 0.9rem;
       border: none;
+      border-radius: 6px;
       background: transparent;
-      color: #94a3b8;
-      padding: 5px 11px;
-      font-size: 12px;
-      border-radius: 4px;
-      cursor: pointer;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: var(--text-sm);
       font-weight: 600;
-    }
-    .mode-btn.active-vuln { background: rgba(225,29,72,0.28); color: #fecdd3; }
-    .mode-btn.active-safe { background: rgba(16,185,129,0.25); color: #6ee7b7; }
-
-    .telemetry-panel {
-      background: #0b1120;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-left: 3px solid #10b981;
-      border-radius: 8px;
-      padding: 12px 14px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: #94a3b8;
-    }
-    .flag-input {
-      flex: 1;
-      background: #0b1120;
-      border: 1px solid rgba(255,255,255,0.15);
-      color: #34d399;
-      padding: 7px 10px;
-      border-radius: 5px;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease), color 160ms var(--ease);
     }
 
-    /* MODAL REGISTRO ALUMNO */
-    .modal-backdrop {
-      position: fixed; inset: 0;
-      background: rgba(15, 23, 42, 0.72);
-      display: none;
+    .mode-option[aria-pressed="true"].vuln {
+      background: var(--vuln-soft);
+      color: var(--vuln);
+      box-shadow: inset 0 0 0 1px var(--vuln-border);
+    }
+
+    .mode-option[aria-pressed="true"].safe {
+      background: var(--safe-soft);
+      color: var(--safe);
+      box-shadow: inset 0 0 0 1px var(--safe-border);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* SUPERFICIE ÚNICA DEL PASO ACTIVO */
+    .step-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.75rem;
+    }
+
+    @media (max-width: 640px) {
+      .step-stage { padding: 1.25rem; }
+    }
+
+    .step-panel[hidden] { display: none; }
+
+    .step-heading {
+      margin: 0 0 0.4rem;
+      font-size: var(--text-heading);
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .step-intro {
+      margin: 0 0 1.25rem;
+      max-width: 65ch;
+      color: var(--text-secondary);
+      font-size: var(--text-body);
+    }
+
+    /* FORMULARIOS LIMPIOS Y ACCESIBLES */
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      max-width: 560px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field-label {
+      font-size: var(--text-sm);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .field-help {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-control {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.65rem 0.85rem;
+      font-family: inherit;
+      font-size: max(1rem, 1em);
+      color: var(--text-primary);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 102, 164, 0.16);
+    }
+
+    .btn-primary {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      z-index: 2000;
-      padding: 16px;
+      gap: 0.45rem;
+      min-height: 48px;
+      padding: 0.65rem 1.25rem;
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: var(--text-body);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease);
     }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      background: #ffffff;
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0.5rem 1rem;
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger {
+      background: var(--vuln);
+      border-color: var(--vuln);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover { background: #9f1239; }
+
+    .btn-safe {
+      background: var(--safe);
+      border-color: var(--safe);
+      color: #ffffff;
+    }
+
+    .btn-safe:hover { background: #065f46; }
+
+    .file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* ALERTAS, SALIDAS Y DETALLES BAJO DEMANDA */
+    .notice {
+      margin-top: 1.25rem;
+      padding: 0.9rem 1.1rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: var(--text-sm);
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .notice-vuln { background: var(--vuln-soft); border-color: var(--vuln-border); color: #881337; }
+    .notice-safe { background: var(--safe-soft); border-color: var(--safe-border); color: #064e3b; }
+    .notice-info { background: var(--accent-soft); border-color: #bae6fd; color: #0c4a6e; }
+    .notice-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+
+    .hint-panel {
+      margin-bottom: 1.25rem;
+      padding: 0.85rem 1rem;
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      border-radius: 6px;
+      color: var(--warn);
+      font-size: var(--text-sm);
+    }
+
+    .hint-panel[hidden] { display: none; }
+
+    .demo-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .demo-row[hidden] { display: none; }
+
+    .code-output {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+    }
+
+    details.telemetry-disclosure {
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+    }
+
+    details.telemetry-disclosure summary {
+      padding: 0.7rem 1rem;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.telemetry-disclosure summary::-webkit-details-marker { display: none; }
+
+    details.telemetry-disclosure .telemetry-body {
+      padding: 0.75rem 1rem 1rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* COMPARATIVA CÓDIGO ANTES / DESPUÉS */
+    .diff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1rem 0 1.25rem;
+    }
+
+    @media (max-width: 760px) { .diff-grid { grid-template-columns: 1fr; } }
+
+    .diff-pane {
       border-radius: 8px;
-      max-width: 440px;
+      padding: 1rem;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+
+    .diff-pane.vuln { background: var(--vuln-soft); border-color: var(--vuln-border); }
+    .diff-pane.safe { background: var(--safe-soft); border-color: var(--safe-border); }
+
+    .diff-pane pre {
+      margin: 0.6rem 0 0;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* TABLA RESPONSIVE */
+    .table-wrap {
       width: 100%;
-      padding: 22px 24px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      overflow-x: auto;
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-sm);
+    }
+
+    .data-table th, .data-table td {
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .data-table th {
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .data-table tr:last-child td { border-bottom: none; }
+
+    /* CUESTIONARIOS */
+    .quiz-q {
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .quiz-q:last-of-type { border-bottom: none; }
+
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.45rem 0;
+      cursor: pointer;
+      font-size: var(--text-body);
+    }
+
+    .quiz-opt input[type="radio"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 0.15rem;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* MURO DE NOTAS XSS */
+    .note-item {
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .note-item:last-child { border-bottom: none; }
+    .note-meta { font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: 0.25rem; }
+
+    /* NAVEGACIÓN INFERIOR DEL PASO */
+    .step-footer {
+      margin-top: 1.75rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .siu-session-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      margin-bottom: 1.25rem;
+      background: var(--safe-soft);
+      border: 1px solid var(--safe-border);
+      border-radius: 6px;
+      font-size: var(--text-sm);
+      color: #064e3b;
+    }
+
+    .siu-session-strip[hidden] { display: none; }
+
+    /* PODIO CTF */
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+
+    @media (max-width: 720px) { .podium-grid { grid-template-columns: 1fr; } }
+
+    .podium-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      background: var(--surface);
+    }
+
+    .podium-1 { border-top: 4px solid #ca8a04; background: #fefce8; }
+    .podium-2 { border-top: 4px solid #64748b; background: #f8fafc; }
+    .podium-3 { border-top: 4px solid #b45309; background: #fffbeb; }
+
+    /* DIÁLOGOS NATIVOS (<dialog>) */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0;
+      max-width: 560px;
+      width: calc(100% - 2rem);
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+    }
+
+    dialog.dialog-wide { max-width: 760px; }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .dialog-header {
+      padding: 1.15rem 1.35rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .dialog-body {
+      padding: 1.35rem;
+      max-height: 75dvh;
+      overflow-y: auto;
+    }
+
+    .manual-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem 1.15rem;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+    }
+
+    .manual-box code {
+      background: #1e293b;
+      color: #4ade80;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 </head>
 <body>
 
-  <!-- MODAL DE IDENTIFICACIÓN EN AULA -->
-  <div id="registerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="registerTitle">
-    <div class="modal-card">
-      <h2 id="registerTitle" style="margin:0 0 6px; font-size:18px; color:#0f172a;">Identificación en Sala de Máquinas</h2>
-      <p style="margin:0 0 14px; font-size:13px; color:#475569;">
-        Ingresa tu nombre o alias para aislar tus prácticas de XSS Almacenado y registrar tu puntaje en el Ranking CTF del taller.
-      </p>
-      <form onsubmit="submitRegistration(event)">
-        <div class="form-group">
-          <label for="regAlias" class="form-label">Nombre o Alias</label>
-          <input id="regAlias" type="text" class="form-control" required maxlength="30" placeholder="Ej: Ana Gomez">
+  <!-- CABECERA COMPACTA -->
+  <header class="site-chrome">
+    <div class="topbar">
+      <div class="brand">
+        <svg class="unsl-shield" viewBox="0 0 100 116" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M8 8 H92 V64 C92 92 50 108 50 108 C50 108 8 92 8 64 V8 Z" fill="#0066a4" stroke="#004987" stroke-width="4"/>
+          <path d="M16 16 H84 V62 C84 85 50 99 50 99 C50 99 16 85 16 62 V16 Z" fill="#ffffff"/>
+          <path d="M18 18 H82 V52 H18 Z" fill="#7ec8f2"/>
+          <circle cx="50" cy="38" r="11" fill="#facc15" stroke="#eab308" stroke-width="2"/>
+          <path d="M18 54 L36 38 L52 50 L68 36 L82 52 V64 H18 Z" fill="#1e6091"/>
+          <path d="M18 64 H82 C80 83 50 96 50 96 C50 96 20 83 18 64 Z" fill="#facc15"/>
+          <path d="M32 68 L50 92 L68 68" stroke="#0066a4" stroke-width="2.5" fill="none"/>
+        </svg>
+        <div>
+          <div class="brand-title">Universidad Nacional de San Luis</div>
+          <div class="brand-sub">Taller de Seguridad Web Purple Team</div>
         </div>
-        <div class="form-group">
-          <label for="regWorkstation" class="form-label">PC / Puesto (Opcional)</label>
-          <input id="regWorkstation" type="text" class="form-control" maxlength="20" placeholder="Ej: Sala8-PC11">
-        </div>
-        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
-          <button type="submit" class="btn-siu">Comenzar Taller</button>
-        </div>
-      </form>
-    </div>
-  </div>
+      </div>
 
-  <!-- CABECERA INSTITUCIONAL -->
-  <header class="siu-header">
-    <div class="siu-brand">
-      <svg class="unsl-shield" viewBox="0 0 100 116" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Escudo UNSL">
-        <path d="M8 8 H92 V64 C92 92 50 108 50 108 C50 108 8 92 8 64 V8 Z" fill="#0066b3" stroke="#004987" stroke-width="4"/>
-        <path d="M16 16 H84 V62 C84 85 50 99 50 99 C50 99 16 85 16 62 V16 Z" fill="#ffffff"/>
-        <path d="M18 18 H82 V52 H18 Z" fill="#7ec8f2"/>
-        <circle cx="50" cy="38" r="11" fill="#facc15" stroke="#eab308" stroke-width="2"/>
-        <path d="M18 54 L36 38 L52 50 L68 36 L82 52 V64 H18 Z" fill="#1e6091"/>
-        <path d="M18 64 H82 C80 83 50 96 50 96 C50 96 20 83 18 64 Z" fill="#facc15"/>
-        <path d="M32 68 L50 92 L68 68" stroke="#0066b3" stroke-width="2.5" fill="none"/>
-      </svg>
-      <div>
-        <h1 class="siu-university-title">Universidad Nacional de San Luis</h1>
-        <div class="siu-subtitle">Taller de Seguridad Web Purple Team · Entorno Controlado Offline</div>
+      <div class="topbar-actions">
+        <span id="phaseLabel" class="phase-status">Modo libre</span>
+        <a id="ctfTerminalLink" href="/ctf.html" class="btn-ghost btn-ctf-link" hidden>Terminal CTF</a>
+        <button type="button" id="studentIdentityBtn" class="btn-ghost" onclick="openIdentityDialog()">Identificarse</button>
+        <button type="button" class="btn-ghost" onclick="document.getElementById('scheduleDialog').showModal()">Cronograma</button>
+        <button type="button" class="btn-ghost" onclick="document.getElementById('docenteDialog').showModal()">Docente y ayuda</button>
       </div>
     </div>
 
-    <div class="header-badges">
-      <a id="ctfTerminalLink" href="/ctf.html" class="btn-siu btn-success" style="display:none; font-family:var(--font-mono); font-size:12px;">&gt;_ TERMINAL CTF ASCII</a>
-      <span id="phaseBadge" class="phase-pill">Jornada: Modo Libre</span>
-      <button type="button" id="studentPill" class="student-pill" onclick="openRegisterModal()" title="Cambiar alias o puesto">
-        🎓 <span id="studentAliasLabel">Sin registrar</span> (<span id="studentPcLabel">Sala</span>)
-      </button>
-      <div id="sessionPill" class="session-pill">
-        <span>👤 SIU: <strong id="sessionUsername">-</strong> (<span id="sessionRole">-</span>)</span>
-        <button type="button" class="btn-siu btn-secondary" style="padding:2px 8px; font-size:11px;" onclick="logoutSession()">Salir</button>
+    <div class="tablist-wrap">
+      <div class="module-tablist" role="tablist" aria-label="Módulos del laboratorio">
+        <button type="button" class="module-tab" role="tab" id="tabBtn-certificados" data-tab="certificados" aria-selected="true" onclick="switchModule('certificados')">
+          Certificados (CWE-22)
+        </button>
+        <button type="button" class="module-tab" role="tab" id="tabBtn-acceso" data-tab="acceso" aria-selected="false" onclick="switchModule('acceso')">
+          Acceso y directorio (CWE-89)
+        </button>
+        <button type="button" class="module-tab" role="tab" id="tabBtn-perfil" data-tab="perfil" aria-selected="false" onclick="switchModule('perfil')">
+          Mi perfil (CWE-79)
+        </button>
+        <button type="button" class="module-tab" role="tab" id="tabBtn-ranking" data-tab="ranking" aria-selected="false" hidden onclick="switchModule('ranking')">
+          Ranking CTF
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- NAVEGACIÓN PRINCIPAL -->
-  <nav class="siu-nav-wrapper" aria-label="Navegación del taller">
-    <div class="siu-nav">
-      <button type="button" class="siu-tab active" data-tab="certificados" onclick="switchTab('certificados')">
-        Validador de Certificados <span class="tab-step-badge">Día 1 · CWE-22</span>
-      </button>
-      <button type="button" class="siu-tab" data-tab="acceso" onclick="switchTab('acceso')">
-        Acceso y Directorio <span class="tab-step-badge">Día 1-2 · CWE-89</span>
-      </button>
-      <button type="button" class="siu-tab" data-tab="perfil" onclick="switchTab('perfil')">
-        Mi Perfil <span class="tab-step-badge">Día 2 · CWE-79</span>
-      </button>
-      <button type="button" class="siu-tab" id="tabBtnRanking" data-tab="ranking" style="display:none;" onclick="switchTab('ranking')">
-        🏆 Ranking CTF <span class="tab-step-badge">Día 3</span>
-      </button>
-      <button type="button" class="siu-tab" data-tab="examenes" onclick="switchTab('examenes')">
-        Cronograma
-      </button>
-      <button type="button" class="siu-tab" data-tab="ayuda" onclick="switchTab('ayuda')">
-        Ayuda / Docente
-      </button>
-    </div>
-  </nav>
+  <!-- ÁREA DE TRABAJO ENFOCADA (1 TAREA POR PANTALLA) -->
+  <main class="workspace">
 
-  <main class="siu-main">
-
-    <!-- ==================================================================
-         PESTAÑA 1: CWE-22 PATH TRAVERSAL (DÍA 1)
-         ================================================================== -->
-    <section id="tab-certificados" class="tab-panel active">
-      <div class="didactic-banner">
-        <h3>Módulo 1 (Día 1) · Path Traversal / Directory Traversal (CWE-22)</h3>
-        <div style="font-size:13px; color:#334155;">
-          <strong>Objetivo de aprendizaje:</strong> Comprender cómo la concatenación de rutas sin normalizar permite escapar del directorio público en Linux, analizar la mitigación con listas blancas/normalización canónica y validar la frontera <code>startsWith()</code>.
-        </div>
-        <div class="didactic-stages">
-          <span class="stage-pill">1. Causa Raíz</span>
-          <span class="stage-pill">2. Ataque Red Team</span>
-          <span class="stage-pill">3. Análisis de Código</span>
-          <span class="stage-pill">4. Defensa + Cuestionario</span>
-        </div>
+    <!-- ================================================================
+         MÓDULO 1: PATH TRAVERSAL (DÍA 1)
+         ================================================================ -->
+    <section id="panel-certificados" class="module-panel" role="tabpanel" aria-labelledby="tabBtn-certificados">
+      <div class="module-header">
+        <h1 class="module-title">Validador de certificados (CWE-22)</h1>
+        <p class="module-desc">Explora cómo un parámetro de archivo mal validado permite salir del directorio público, analiza la defensa canónica en Java y comprueba tu aprendizaje.</p>
       </div>
 
-      <div class="siu-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <strong>📄 Archivos disponibles en <code>/storage/public/</code></strong>
-          <button type="button" class="btn-siu btn-secondary" onclick="loadPublicFiles()">Actualizar Lista</button>
+      <div class="step-controls-bar">
+        <div class="stepper" aria-label="Pasos del módulo 1">
+          <button type="button" class="step-btn" id="btn-m1-s1" aria-current="step" onclick="setModuleStep('m1', 1)">1. Descargar y escapar</button>
+          <button type="button" class="step-btn" id="btn-m1-s2" onclick="setModuleStep('m1', 2)">2. Código y defensa</button>
+          <button type="button" class="step-btn" id="btn-m1-s3" onclick="setModuleStep('m1', 3)">3. Cuestionario</button>
         </div>
-        <div id="publicFilesList" style="margin-top:10px;">Cargando...</div>
-
-        <hr style="border:0; border-top:1px solid #eee; margin:16px 0;">
-
-        <form onsubmit="handleFileDownload(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
-          <div style="flex:1; min-width:240px;">
-            <label for="filenameInput" class="form-label">Archivo o ruta relativa (<code>filename</code>)</label>
-            <input id="filenameInput" type="text" class="form-control" value="politica_seguridad.txt" placeholder="Ej: ../confidential/flag.txt">
+        <div class="practice-toolbar" id="toolbar-m1">
+          <div class="mode-switch" role="group" aria-label="Modo de seguridad del módulo 1">
+            <button type="button" class="mode-option vuln" data-mode="vuln" aria-pressed="true" onclick="setSecurityMode('vuln')">Modo vulnerable</button>
+            <button type="button" class="mode-option safe" data-mode="safe" aria-pressed="false" onclick="setSecurityMode('safe')">Modo seguro</button>
           </div>
-          <button type="submit" class="btn-siu">Validar y Descargar</button>
-        </form>
-        <div id="fileDownloadOutput"></div>
+          <div class="toolbar-right">
+            <button type="button" class="btn-secondary" id="hintBtn-m1" onclick="revealModuleHint('m1')">Pedir pista (0/3)</button>
+          </div>
+        </div>
       </div>
 
-      <!-- Comparador Diff de Código -->
-      <div class="diff-box">
-        <div class="diff-header" onclick="toggleDiff('diff-m1')">
-          <span>🔍 Análisis de Código (Antes vs. Después) — FileController.java</span>
-          <span>Mostrar / Ocultar</span>
+      <div class="step-stage">
+        <div id="hintBox-m1" class="hint-panel" hidden></div>
+        <div id="demoBox-m1" class="demo-row" hidden></div>
+
+        <!-- M1 STEP 1 -->
+        <div id="m1-s1" class="step-panel">
+          <h2 class="step-heading">Descarga de constancias</h2>
+          <p class="step-intro">Selecciona un archivo público o escribe una ruta relativa para comprobar si puedes leer <code>flag.txt</code> fuera de <code>/storage/public/</code>.</p>
+
+          <div id="publicFilesList" class="file-chips">Cargando archivos...</div>
+
+          <form class="form-stack" onsubmit="handleFileDownload(event)" aria-labelledby="m1-s1-heading">
+            <div class="field">
+              <label for="filenameInput" class="field-label">Nombre o ruta del archivo (<code>filename</code>)</label>
+              <input id="filenameInput" name="filename" type="text" class="form-control"
+                     value="politica_seguridad.txt" placeholder="Ej: ../confidential/flag.txt"
+                     autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            </div>
+            <div>
+              <button type="submit" class="btn-primary">Validar y descargar</button>
+            </div>
+          </form>
+
+          <div id="fileDownloadOutput" role="status" aria-live="polite"></div>
+          <details id="telemetry-m1" class="telemetry-disclosure" hidden>
+            <summary>Ver detalle técnico HTTP y ruta resuelta</summary>
+            <div id="telemetryBody-m1" class="telemetry-body"></div>
+          </details>
+
+          <div class="step-footer">
+            <span></span>
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m1', 2)">Siguiente paso: código y defensa</button>
+          </div>
         </div>
-        <div id="diff-m1" class="diff-grid" style="display:none;">
-          <div class="diff-col vuln">
-            <strong style="color:#fda4af;">🔴 Vulnerable (Concatenación directa)</strong>
-            <pre>Path publicRoot = storageRoot.resolve("public");
-File target = new File(publicRoot.toFile(), filename);
+
+        <!-- M1 STEP 2 -->
+        <div id="m1-s2" class="step-panel" hidden>
+          <h2 class="step-heading">Análisis de código: antes y después</h2>
+          <p class="step-intro">Compara la concatenación vulnerable frente a la validación canónica en <code>FileController.java</code> y verifica el bloqueo cambiando a Modo seguro.</p>
+
+          <div class="diff-grid">
+            <div class="diff-pane vuln">
+              <strong>Vulnerable (sin frontera de directorio)</strong>
+              <pre>Path publicRoot = storageRoot.resolve("public");
+Path target = publicRoot.resolve(filename).normalize();
 // "../confidential/flag.txt" escapa de public/</pre>
-          </div>
-          <div class="diff-col safe">
-            <strong style="color:#6ee7b7;">🛡️ Remediado (Normalización + Frontera)</strong>
-            <pre>Path baseDir = storageRoot.resolve("public").toAbsolutePath().normalize();
+            </div>
+            <div class="diff-pane safe">
+              <strong>Remediado (normalización + startsWith)</strong>
+              <pre>Path baseDir = storageRoot.resolve("public").toAbsolutePath().normalize();
 Path target = baseDir.resolve(filename).normalize();
 if (!target.startsWith(baseDir)) {
   return ResponseEntity.status(403).build();
 }</pre>
+            </div>
+          </div>
+
+          <div>
+            <button type="button" class="btn-primary" onclick="testSafePathTraversalFromStep2()">Probar bloqueo en Modo seguro</button>
+          </div>
+
+          <div class="step-footer">
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m1', 1)">Paso anterior</button>
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m1', 3)">Siguiente paso: cuestionario</button>
           </div>
         </div>
-      </div>
 
-      <!-- Cuestionario Práctico Día 1 -->
-      <div class="quiz-box" id="quizContainer-m1">
-        <strong>📝 Cuestionario de Práctica — Path Traversal (Día 1)</strong>
-        <div id="quizBody-m1" style="margin-top:10px;">Cargando preguntas...</div>
+        <!-- M1 STEP 3 -->
+        <div id="m1-s3" class="step-panel" hidden>
+          <h2 class="step-heading">Cuestionario de comprobación</h2>
+          <p class="step-intro">Responde estas preguntas breves para confirmar el aprendizaje del módulo.</p>
+          <div id="quizBody-m1">Cargando cuestionario...</div>
+
+          <div class="step-footer">
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m1', 2)">Paso anterior</button>
+            <button type="button" class="btn-secondary" onclick="switchModule('acceso')">Ir al Módulo 2: SQL Injection</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- ==================================================================
-         PESTAÑA 2: CWE-89 SQL INJECTION (DÍA 1 PARTE 1 + DÍA 2 PARTE 2)
-         ================================================================== -->
-    <section id="tab-acceso" class="tab-panel">
-      <div class="didactic-banner">
-        <h3>Módulo 2 (Día 1 &amp; Día 2) · SQL Injection: Auth Bypass, UNION-Based y Blind SQLi (CWE-89)</h3>
-        <div style="font-size:13px; color:#334155;">
-          <strong>Objetivo de aprendizaje:</strong> Identificar cómo entradas no parametrizadas alteran el AST SQL (Parte 1), extraer datos de otras tablas con <code>UNION SELECT</code> e inferir datos con Blind SQLi (Parte 2), y blindar con <code>PreparedStatement</code>.
+    <!-- ================================================================
+         MÓDULO 2: SQL INJECTION (DÍA 1 Y DÍA 2)
+         ================================================================ -->
+    <section id="panel-acceso" class="module-panel" role="tabpanel" aria-labelledby="tabBtn-acceso" hidden>
+      <div class="module-header">
+        <h1 class="module-title">Acceso y directorio académico (CWE-89)</h1>
+        <p class="module-desc">Practica primero el bypass de autenticación del Día 1 y, en el Día 2, la extracción de tablas con UNION SELECT, inferencia booleana y defensa con consultas parametrizadas.</p>
+      </div>
+
+      <div class="step-controls-bar">
+        <div class="stepper" aria-label="Pasos del módulo 2">
+          <button type="button" class="step-btn" id="btn-m2-s1" aria-current="step" onclick="setModuleStep('m2', 1)">1. Ingreso SIU (Día 1)</button>
+          <button type="button" class="step-btn" id="btn-m2-s2" onclick="setModuleStep('m2', 2)">2. Directorio UNION (Día 2)</button>
+          <button type="button" class="step-btn" id="btn-m2-s3" onclick="setModuleStep('m2', 3)">3. Verificador Blind (Día 2)</button>
+          <button type="button" class="step-btn" id="btn-m2-s4" onclick="setModuleStep('m2', 4)">4. Código y cuestionario</button>
         </div>
-        <div class="didactic-stages">
-          <span class="stage-pill">1. Auth Bypass (Día 1)</span>
-          <span class="stage-pill">2. UNION &amp; Blind SQLi (Día 2)</span>
-          <span class="stage-pill">3. Análisis de Código</span>
-          <span class="stage-pill">4. PreparedStatement + Quiz</span>
+        <div class="practice-toolbar" id="toolbar-m2">
+          <div class="mode-switch" role="group" aria-label="Modo de seguridad del módulo 2">
+            <button type="button" class="mode-option vuln" data-mode="vuln" aria-pressed="true" onclick="setSecurityMode('vuln')">Modo vulnerable</button>
+            <button type="button" class="mode-option safe" data-mode="safe" aria-pressed="false" onclick="setSecurityMode('safe')">Modo seguro</button>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn-secondary" id="hintBtn-m2" onclick="revealModuleHint('m2')">Pedir pista (0/3)</button>
+          </div>
         </div>
       </div>
 
-      <div class="siu-acceso-grid">
-        <div>
-          <h2 class="section-heading">Ingreso para Estudiantes (Parte 1)</h2>
-          <form onsubmit="handleStudentLogin(event)">
-            <div class="form-group">
-              <label for="loginUsername" class="form-label">Usuario</label>
-              <input id="loginUsername" type="text" class="form-control" placeholder="Ej: agomez" autocomplete="off">
-            </div>
-            <div class="form-group">
-              <label for="loginPassword" class="form-label">Contraseña</label>
-              <input id="loginPassword" type="password" class="form-control" placeholder="••••••••">
-            </div>
-            <button type="submit" class="btn-siu">Ingresar</button>
-          </form>
-          <div id="sqliResultArea"></div>
+      <div class="step-stage">
+        <div id="siuSessionStrip" class="siu-session-strip" hidden>
+          <span>Sesión SIU activa: <strong id="sessionUsername">-</strong> (<span id="sessionRole">-</span>)</span>
+          <button type="button" class="btn-secondary" onclick="logoutSiuSession()">Cerrar sesión</button>
+        </div>
 
-          <div class="siu-card" style="margin-top:22px;">
-            <strong style="color:#0f172a;">🕵️ Verificador Silencioso (Día 2 · Blind SQLi)</strong>
-            <p style="font-size:12.5px; color:#475569; margin:6px 0 10px;">
-              Endpoint <code>GET /api/users/check?username=...</code>. Solo responde <code>true</code> o <code>false</code> sin mostrar filas. Útil para probar inferencia booleana (ej. <code>agomez' AND 1=1--</code> vs <code>1=2</code>).
-            </p>
-            <div style="display:flex; gap:8px;">
-              <input id="blindInput" type="text" class="form-control" placeholder="Ej: agomez' AND '1'='1">
-              <button type="button" class="btn-siu btn-secondary" onclick="executeBlindCheck()">Verificar</button>
+        <div id="hintBox-m2" class="hint-panel" hidden></div>
+        <div id="demoBox-m2" class="demo-row" hidden></div>
+
+        <!-- M2 STEP 1: LOGIN REAL SQLi (DÍA 1) -->
+        <div id="m2-s1" class="step-panel">
+          <h2 class="step-heading">Ingreso para estudiantes (Auth Bypass)</h2>
+          <p class="step-intro">El formulario envía tus datos a <code>POST /api/users/login</code>. Intenta iniciar sesión sin conocer ninguna contraseña manipulando la cláusula SQL <code>WHERE</code>.</p>
+
+          <form class="form-stack" onsubmit="handleStudentLogin(event)">
+            <div class="field">
+              <label for="loginUsername" class="field-label">Usuario o payload SQL</label>
+              <input id="loginUsername" name="username" type="text" class="form-control"
+                     placeholder="Ej: agomez o ' OR '1'='1'--"
+                     autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
             </div>
-            <div id="blindResultArea"></div>
+            <div class="field">
+              <label for="loginPassword" class="field-label">Contraseña</label>
+              <div class="input-wrap">
+                <input id="loginPassword" name="password" type="password" class="form-control"
+                       placeholder="Ingresa una contraseña o payload"
+                       autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                <button type="button" id="toggleLoginPwd" class="btn-secondary" aria-pressed="false" onclick="togglePasswordMask()">Mostrar</button>
+              </div>
+            </div>
+            <div>
+              <button type="submit" class="btn-primary">Ingresar al SIU</button>
+            </div>
+          </form>
+
+          <div id="loginResultArea" role="status" aria-live="polite"></div>
+          <details id="telemetry-m2-s1" class="telemetry-disclosure" hidden>
+            <summary>Ver consulta SQL ejecutada en el servidor</summary>
+            <div id="telemetryBody-m2-s1" class="telemetry-body"></div>
+          </details>
+
+          <div class="step-footer">
+            <span></span>
+            <button type="button" id="nextFromM2S1" class="btn-secondary" onclick="setModuleStep('m2', 2)">Siguiente paso: buscador UNION</button>
           </div>
         </div>
 
-        <div>
-          <div class="siu-card" style="margin-top:0;">
-            <strong style="color:#1e3a8a;">🔎 Buscador del Directorio Académico (Parte 1 &amp; Parte 2 UNION)</strong>
-            <p style="margin:6px 0 10px; color:#475569; font-size:13px;">
-              Consulta <code>GET /api/users/search?username=...</code>. La consulta proyecta <strong>5 columnas</strong> de <code>users</code>. Para la Parte 2 (Día 2), descubre qué contiene la tabla secundaria <code>audit_secrets</code> usando <code>UNION SELECT</code>.
-            </p>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input id="directorySearchInput" type="text" class="form-control" style="flex:1;" placeholder="Buscar usuario o inyectar payload SQL / UNION...">
-              <button type="button" class="btn-siu" onclick="executeUserSearch(false)">Consultar Directorio</button>
-            </div>
-            <div id="directorySearchResults"></div>
-          </div>
+        <!-- M2 STEP 2: DIRECTORIO UNION SQLi (DÍA 2) -->
+        <div id="m2-s2" class="step-panel" hidden>
+          <h2 class="step-heading">Buscador del directorio académico (UNION SQLi)</h2>
+          <p class="step-intro"><code>GET /api/users/search</code> proyecta 5 columnas de <code>users</code>. Descubre los secretos guardados en la tabla secundaria <code>audit_secrets</code> (4 columnas) usando <code>UNION SELECT</code>.</p>
 
-          <div class="diff-box">
-            <div class="diff-header" onclick="toggleDiff('diff-m2')">
-              <span>🔍 Análisis de Código (Antes vs. Después) — UserController.java</span>
-              <span>Mostrar / Ocultar</span>
-            </div>
-            <div id="diff-m2" class="diff-grid" style="display:none;">
-              <div class="diff-col vuln">
-                <strong style="color:#fda4af;">🔴 Vulnerable (Concatenación SQL)</strong>
-                <pre>String sql = "SELECT id, username, password, role, ssn "
-  + "FROM users WHERE username = '" + username + "'";
-ResultSet rs = stmt.executeQuery(sql);</pre>
+          <search>
+            <form class="form-stack" onsubmit="handleDirectorySearch(event)">
+              <div class="field">
+                <label for="directorySearchInput" class="field-label">Consulta de usuario o carga UNION</label>
+                <input id="directorySearchInput" name="username" type="search" class="form-control"
+                       placeholder="Ej: ' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--"
+                       autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
               </div>
-              <div class="diff-col safe">
-                <strong style="color:#6ee7b7;">🛡️ Remediado (PreparedStatement + Mínimo Privilegio)</strong>
-                <pre>String sql = "SELECT id, username, role FROM users WHERE username = ?";
+              <div>
+                <button type="submit" class="btn-primary">Consultar directorio</button>
+              </div>
+            </form>
+          </search>
+
+          <div id="directorySearchResults" role="status" aria-live="polite"></div>
+          <details id="telemetry-m2-s2" class="telemetry-disclosure" hidden>
+            <summary>Ver consulta SQL ejecutada en el servidor</summary>
+            <div id="telemetryBody-m2-s2" class="telemetry-body"></div>
+          </details>
+
+          <div class="step-footer">
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m2', 1)">Paso anterior</button>
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m2', 3)">Siguiente paso: verificador Blind</button>
+          </div>
+        </div>
+
+        <!-- M2 STEP 3: VERIFICADOR BLIND SQLi (DÍA 2) -->
+        <div id="m2-s3" class="step-panel" hidden>
+          <h2 class="step-heading">Verificador silencioso (Blind SQLi booleano)</h2>
+          <p class="step-intro"><code>GET /api/users/check</code> no devuelve filas: solo responde si la condición evaluó verdadera o falsa. Compara <code>agomez' AND '1'='1</code> frente a <code>agomez' AND '1'='2</code>.</p>
+
+          <form class="form-stack" onsubmit="handleBlindCheck(event)">
+            <div class="field">
+              <label for="blindInput" class="field-label">Expresión de verificación</label>
+              <input id="blindInput" name="username" type="text" class="form-control"
+                     placeholder="Ej: agomez' AND '1'='1"
+                     autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            </div>
+            <div>
+              <button type="submit" class="btn-primary">Verificar existencia</button>
+            </div>
+          </form>
+
+          <div id="blindResultArea" role="status" aria-live="polite"></div>
+          <details id="telemetry-m2-s3" class="telemetry-disclosure" hidden>
+            <summary>Ver consulta SQL ejecutada en el servidor</summary>
+            <div id="telemetryBody-m2-s3" class="telemetry-body"></div>
+          </details>
+
+          <div class="step-footer">
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m2', 2)">Paso anterior</button>
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m2', 4)">Siguiente paso: código y cuestionario</button>
+          </div>
+        </div>
+
+        <!-- M2 STEP 4: CÓDIGO Y CUESTIONARIO (DÍA 2) -->
+        <div id="m2-s4" class="step-panel" hidden>
+          <h2 class="step-heading">Blindaje con PreparedStatement y cuestionario</h2>
+          <p class="step-intro">Observa cómo <code>PreparedStatement</code> separa la estructura SQL compilada de los datos enviados por el usuario en <code>UserController.java</code>.</p>
+
+          <div class="diff-grid">
+            <div class="diff-pane vuln">
+              <strong>Vulnerable (concatenación directa)</strong>
+              <pre>String sql = "SELECT id, username, role FROM users "
+  + "WHERE username = '" + username + "'";
+ResultSet rs = stmt.executeQuery(sql);</pre>
+            </div>
+            <div class="diff-pane safe">
+              <strong>Remediado (PreparedStatement)</strong>
+              <pre>String sql = "SELECT id, username, role FROM users WHERE username = ?";
 PreparedStatement ps = conn.prepareStatement(sql);
 ps.setString(1, username);
 ResultSet rs = ps.executeQuery();</pre>
-              </div>
             </div>
           </div>
 
-          <div class="quiz-box" id="quizContainer-m2">
-            <strong>📝 Cuestionario de Práctica — SQL Injection (Día 2)</strong>
-            <div id="quizBody-m2" style="margin-top:10px;">Cargando preguntas...</div>
+          <div id="quizBody-m2" style="margin-top:1.25rem;">Cargando cuestionario...</div>
+
+          <div class="step-footer">
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m2', 3)">Paso anterior</button>
+            <button type="button" class="btn-secondary" onclick="switchModule('perfil')">Ir al Módulo 3: Mi perfil</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================================================================
-         PESTAÑA 3: CWE-79 XSS REFLEJADO & ALMACENADO (DÍA 2)
-         ================================================================== -->
-    <section id="tab-perfil" class="tab-panel">
-      <div class="didactic-banner">
-        <h3>Módulo 3 (Día 2) · Cross-Site Scripting: Reflejado y Almacenado (CWE-79)</h3>
-        <div style="font-size:13px; color:#334155;">
-          <strong>Objetivo de aprendizaje:</strong> Observar la ejecución de JavaScript en el navegador (y su impacto sobre tokens de sesión), comprobar la persistencia en servidor del XSS Almacenado (aislado por alumno) y aplicar <code>Encode.forHtml()</code> + <code>CSP</code>.
-        </div>
+    <!-- ================================================================
+         MÓDULO 3: CROSS-SITE SCRIPTING (DÍA 2)
+         ================================================================ -->
+    <section id="panel-perfil" class="module-panel" role="tabpanel" aria-labelledby="tabBtn-perfil" hidden>
+      <div class="module-header">
+        <h1 class="module-title">Mi perfil académico (CWE-79)</h1>
+        <p class="module-desc">Comprueba cómo una entrada sin escape contextual ejecuta JavaScript en el navegador del usuario y cómo mitigarlo con OWASP Java Encoder y Content-Security-Policy.</p>
       </div>
 
-      <div class="siu-grid-2">
-        <div class="siu-card" style="margin-top:0;">
-          <h2 class="section-heading">1. XSS Reflejado (<code>/api/profile/greet</code>)</h2>
-          <p style="font-size:13px; color:#475569;">
-            Genera una vista HTML con tu nombre. En modo Vulnerable expone un token de sesión simulado en el DOM y omite <code>Content-Security-Policy</code>.
-          </p>
-          <form onsubmit="handleXssReflected(event)">
-            <div class="form-group">
-              <label for="xssNameInput" class="form-label">Nombre en constancia</label>
-              <input id="xssNameInput" type="text" class="form-control" placeholder='Ej: &lt;img src=x onerror="alert(window.__SIU_DEMO_SESSION__)"&gt;'>
-            </div>
-            <button type="submit" class="btn-siu">Generar Vista de Perfil</button>
-          </form>
-          <div id="xssReflectedPreview" style="margin-top:12px;"></div>
+      <div class="step-controls-bar">
+        <div class="stepper" aria-label="Pasos del módulo 3">
+          <button type="button" class="step-btn" id="btn-m3-s1" aria-current="step" onclick="setModuleStep('m3', 1)">1. XSS reflejado</button>
+          <button type="button" class="step-btn" id="btn-m3-s2" onclick="setModuleStep('m3', 2)">2. XSS almacenado</button>
+          <button type="button" class="step-btn" id="btn-m3-s3" onclick="setModuleStep('m3', 3)">3. Código y cuestionario</button>
         </div>
-
-        <div class="siu-card" style="margin-top:0;">
-          <h2 class="section-heading">2. XSS Almacenado en Servidor (<code>/api/profile/notes</code>)</h2>
-          <p style="font-size:13px; color:#475569;">
-            Las observaciones se guardan en la base de datos H2 del servidor <strong>aisladas para tu sesión</strong> (no afectan a otros compañeros).
-          </p>
-          <form onsubmit="handleXssStored(event)">
-            <div class="form-group">
-              <label for="xssStoredInput" class="form-label">Nueva observación académica</label>
-              <input id="xssStoredInput" type="text" class="form-control" placeholder="Escribe un comentario o payload HTML...">
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="submit" class="btn-siu">Guardar en Servidor</button>
-              <button type="button" class="btn-siu btn-secondary" onclick="loadStoredNotes()">Recargar (Simular Bedelía)</button>
-              <button type="button" class="btn-siu btn-secondary" onclick="clearStoredNotes()">Limpiar</button>
-            </div>
-          </form>
-          <div id="xssStoredFeedback"></div>
-          <div id="xssStoredWall" style="margin-top:12px;"></div>
-        </div>
-      </div>
-
-      <div class="diff-box">
-        <div class="diff-header" onclick="toggleDiff('diff-m3')">
-          <span>🔍 Análisis de Código (Antes vs. Después) — ProfileController.java</span>
-          <span>Mostrar / Ocultar</span>
-        </div>
-        <div id="diff-m3" class="diff-grid" style="display:none;">
-          <div class="diff-col vuln">
-            <strong style="color:#fda4af;">🔴 Vulnerable (HTML crudo sin CSP)</strong>
-            <pre>String html = "&lt;h2&gt;¡Bienvenido, " + name + "!&lt;/h2&gt;";
-// Sin Encode.forHtml() ni Content-Security-Policy</pre>
+        <div class="practice-toolbar" id="toolbar-m3">
+          <div class="mode-switch" role="group" aria-label="Modo de seguridad del módulo 3">
+            <button type="button" class="mode-option vuln" data-mode="vuln" aria-pressed="true" onclick="setSecurityMode('vuln')">Modo vulnerable</button>
+            <button type="button" class="mode-option safe" data-mode="safe" aria-pressed="false" onclick="setSecurityMode('safe')">Modo seguro</button>
           </div>
-          <div class="diff-col safe">
-            <strong style="color:#6ee7b7;">🛡️ Remediado (OWASP Encoder + CSP)</strong>
-            <pre>String safeName = Encode.forHtml(name);
+          <div class="toolbar-right">
+            <button type="button" class="btn-secondary" id="hintBtn-m3" onclick="revealModuleHint('m3')">Pedir pista (0/3)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-stage">
+        <div id="hintBox-m3" class="hint-panel" hidden></div>
+        <div id="demoBox-m3" class="demo-row" hidden></div>
+
+        <!-- M3 STEP 1: XSS REFLEJADO -->
+        <div id="m3-s1" class="step-panel">
+          <h2 class="step-heading">Saludo de constancia (XSS reflejado)</h2>
+          <p class="step-intro">El servidor genera HTML con tu nombre en <code>/api/profile/greet</code>. En Modo vulnerable expone un token de sesión simulado en el DOM y omite cabeceras CSP.</p>
+
+          <form class="form-stack" onsubmit="handleXssReflected(event)">
+            <div class="field">
+              <label for="xssNameInput" class="field-label">Nombre para la vista</label>
+              <input id="xssNameInput" name="name" type="text" class="form-control"
+                     placeholder='Ej: &lt;img src=x onerror="alert(window.__SIU_DEMO_SESSION__)"&gt;'
+                     autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            </div>
+            <div>
+              <button type="submit" class="btn-primary">Generar vista previa</button>
+            </div>
+          </form>
+
+          <div id="xssReflectedPreview" role="status" aria-live="polite"></div>
+          <details id="telemetry-m3-s1" class="telemetry-disclosure" hidden>
+            <summary>Ver cabeceras CSP y sanitización del servidor</summary>
+            <div id="telemetryBody-m3-s1" class="telemetry-body"></div>
+          </details>
+
+          <div class="step-footer">
+            <span></span>
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m3', 2)">Siguiente paso: XSS almacenado</button>
+          </div>
+        </div>
+
+        <!-- M3 STEP 2: XSS ALMACENADO -->
+        <div id="m3-s2" class="step-panel" hidden>
+          <h2 class="step-heading">Observaciones académicas (XSS almacenado)</h2>
+          <p class="step-intro">Tus notas persisten en H2 aisladas por tu sesión de laboratorio (<code>X-Lab-Session</code>) para no interferir con otros compañeros de la sala.</p>
+
+          <form class="form-stack" onsubmit="handleXssStored(event)">
+            <div class="field">
+              <label for="xssStoredInput" class="field-label">Nueva observación académica</label>
+              <input id="xssStoredInput" name="content" type="text" class="form-control"
+                     placeholder="Escribe una observación o payload HTML..."
+                     autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="submit" class="btn-primary">Guardar en servidor</button>
+              <button type="button" class="btn-secondary" onclick="loadStoredNotes()">Recargar</button>
+              <button type="button" class="btn-secondary" onclick="clearStoredNotes()">Limpiar</button>
+            </div>
+          </form>
+
+          <div id="xssStoredFeedback" role="status" aria-live="polite"></div>
+          <div id="xssStoredWall" style="margin-top:1.25rem;"></div>
+
+          <div class="step-footer">
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m3', 1)">Paso anterior</button>
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m3', 3)">Siguiente paso: código y cuestionario</button>
+          </div>
+        </div>
+
+        <!-- M3 STEP 3: CÓDIGO Y CUESTIONARIO -->
+        <div id="m3-s3" class="step-panel" hidden>
+          <h2 class="step-heading">Codificación contextual, CSP y cuestionario</h2>
+          <p class="step-intro">Compara el renderizado crudo frente a la defensa con OWASP Encoder y restricciones estrictas de ejecución de scripts en <code>ProfileController.java</code>.</p>
+
+          <div class="diff-grid">
+            <div class="diff-pane vuln">
+              <strong>Vulnerable (HTML sin codificar)</strong>
+              <pre>String html = "&lt;h2&gt;¡Bienvenido, " + name + "!&lt;/h2&gt;";
+// Sin Encode.forHtml() ni Content-Security-Policy</pre>
+            </div>
+            <div class="diff-pane safe">
+              <strong>Remediado (OWASP Encoder + CSP)</strong>
+              <pre>String safeName = Encode.forHtml(name);
 headers.set("Content-Security-Policy",
   "default-src 'self'; script-src 'none'; object-src 'none'");</pre>
+            </div>
+          </div>
+
+          <div id="quizBody-m3" style="margin-top:1.25rem;">Cargando cuestionario...</div>
+
+          <div class="step-footer">
+            <button type="button" class="btn-secondary" onclick="setModuleStep('m3', 2)">Paso anterior</button>
+            <span></span>
           </div>
         </div>
       </div>
-
-      <div class="quiz-box" id="quizContainer-m3">
-        <strong>📝 Cuestionario de Práctica — XSS y CSP (Día 2)</strong>
-        <div id="quizBody-m3" style="margin-top:10px;">Cargando preguntas...</div>
-      </div>
     </section>
 
-    <!-- ==================================================================
-         PESTAÑA 4: RANKING CTF EN TIEMPO REAL (DÍA 3)
-         ================================================================== -->
-    <section id="tab-ranking" class="tab-panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <!-- ================================================================
+         MÓDULO 4: RANKING CTF EN TIEMPO REAL (DÍA 3)
+         ================================================================ -->
+    <section id="panel-ranking" class="module-panel" role="tabpanel" aria-labelledby="tabBtn-ranking" hidden>
+      <div class="module-header" style="display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap;">
         <div>
-          <h2 class="section-heading" style="border:none; margin:0; padding:0;">🏆 Competencia Capture The Flag — Ranking en Tiempo Real</h2>
-          <p style="margin:4px 0 0; font-size:13px; color:#6b7280;">Se actualiza automáticamente cada 6 segundos. Desempate por menor tiempo desde la última captura.</p>
+          <h1 class="module-title">Ranking CTF en tiempo real</h1>
+          <p class="module-desc">Clasificación ponderada por puntaje y menor tiempo total de resolución.</p>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-siu btn-secondary" onclick="loadLeaderboard()">↻ Actualizar Ahora</button>
-          <button type="button" class="btn-siu" onclick="toggleProjectorMode()">🖥️ Modo Proyector</button>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <a href="/ctf.html" class="btn-primary" style="text-decoration:none;">Abrir terminal CTF</a>
+          <button type="button" class="btn-secondary" onclick="loadLeaderboard()">Actualizar</button>
         </div>
       </div>
 
-      <div id="podiumGrid" class="podium-grid"></div>
+      <div class="step-stage">
+        <div id="podiumGrid" class="podium-grid"></div>
 
-      <div class="siu-card">
-        <strong>Tabla General de Posiciones</strong>
-        <table class="siu-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Participante</th>
-              <th>Puesto</th>
-              <th>Retos</th>
-              <th>Quizzes</th>
-              <th>Tiempo</th>
-              <th>Puntaje</th>
-            </tr>
-          </thead>
-          <tbody id="leaderboardTableBody">
-            <tr><td colspan="7" style="text-align:center; color:#6b7280;">Cargando ranking...</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="siu-card">
-        <strong>🎯 Lista de Desafíos CTF Oficiales</strong>
-        <div id="challengesListArea" style="margin-top:10px;">Cargando desafíos...</div>
-      </div>
-    </section>
-
-    <!-- ==================================================================
-         PESTAÑA 5: CRONOGRAMA OFICIAL DEL TALLER
-         ================================================================== -->
-    <section id="tab-examenes" class="tab-panel">
-      <h2 class="section-heading">Cronograma del Taller de Seguridad Web — UNSL (9 horas)</h2>
-      <table class="siu-table">
-        <thead>
-          <tr><th>Jornada</th><th>Duración</th><th>Núcleo Temático</th><th>Actividades en Plataforma</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Día 1</strong></td><td>3 horas</td><td>Fundamentos, Path Traversal (CWE-22) y SQLi Parte 1 (CWE-89)</td>
-            <td>Escape de directorios, cuestionario de listas blancas/normalización, Auth Bypass SQLi.</td>
-          </tr>
-          <tr>
-            <td><strong>Día 2</strong></td><td>3 horas</td><td>SQLi Parte 2 (UNION/Blind) y XSS Reflejado/Almacenado (CWE-79)</td>
-            <td>Extracción de tabla secundaria, inferencia booleana, impacto en sesión, XSS persistente en servidor, cuestionario y CSP.</td>
-          </tr>
-          <tr>
-            <td><strong>Día 3</strong></td><td>3 horas</td><td>Evaluación, Competencia CTF (1h 15m) y Exposición Libre</td>
-            <td>Ranking en tiempo real para premiación de los 3 primeros puestos y retos encadenados.</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- ==================================================================
-         PESTAÑA 6: AYUDA Y PANEL DOCENTE
-         ================================================================== -->
-    <section id="tab-ayuda" class="tab-panel">
-      <div class="siu-grid-2">
-        <!-- Manual Secreto -->
-        <div class="mrrobot-manual">
-          <div style="font-size:12px; color:#a1a1aa; margin-bottom:12px;">root@fsociety:~/unsl-siu — manual_operaciones</div>
-          <div id="ayudaLockGate">
-            <p style="font-size:12.5px; margin:0 0 12px;">🔒 Manual cifrado. Ingresa la clave provista por el equipo docente para desbloquearlo.</p>
-            <form onsubmit="unlockAyudaManual(event)" style="display:flex; flex-direction:column; gap:10px;">
-              <input id="ayudaPasswordInput" type="password" autocomplete="off" placeholder="Contraseña..."
-                     style="background:#000; border:1px solid #27272a; color:#22c55e; padding:8px 10px; border-radius:4px; font-family:var(--font-mono);">
-              <button type="submit" class="mrrobot-btn" style="align-self:flex-start;">&gt;_ DESBLOQUEAR</button>
-              <div id="ayudaPasswordError" style="font-size:12px; color:#f87171;"></div>
-            </form>
-          </div>
-          <div id="ayudaManualContent" style="display:none; font-size:12.5px; line-height:1.6;">
-            <p style="color:#22c55e; margin-top:0;"><strong>[ MANUAL DESBLOQUEADO ]</strong></p>
-            <p><strong>Día 1 · CWE-22:</strong> <code>GET /api/files/download?filename=../confidential/flag.txt</code></p>
-            <p><strong>Día 1 · CWE-89 (I):</strong> <code>' OR '1'='1</code> en buscador de Acceso.</p>
-            <p><strong>Día 2 · CWE-89 (II):</strong> <code>' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--</code></p>
-            <p><strong>Día 2 · CWE-79:</strong> <code>&lt;img src=x onerror="alert(window.__SIU_DEMO_SESSION__)"&gt;</code></p>
-            <p><strong>Día 3 · CTF Extra:</strong> Revisa archivos internos en <code>confidential/</code> y claves en <code>audit_secrets</code>.</p>
-          </div>
-        </div>
-
-        <!-- Panel Docente -->
-        <div class="siu-card" style="margin-top:0;">
-          <h2 class="section-heading">🎓 Panel de Control Docente (Sala de Máquinas)</h2>
-          <div id="docenteAuthBox">
-            <p style="font-size:13px; color:#475569;">Ingresa la clave docente (<code>DOCENTE_PASSWORD</code>) para controlar la jornada activa, activar Modo Demo en vivo o reiniciar el Ranking.</p>
-            <form onsubmit="authDocente(event)" style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input id="docentePwdInput" type="password" class="form-control" style="flex:1;" placeholder="Clave docente...">
-              <button type="submit" class="btn-siu">Ingresar</button>
-            </form>
-            <div id="docenteAuthError" style="color:#dc2626; font-size:12px; margin-top:6px;"></div>
-          </div>
-
-          <div id="docenteControlsBox" style="display:none;">
-            <div class="form-group">
-              <label for="docentePhaseSelect" class="form-label">Jornada Habilitada para Estudiantes</label>
-              <select id="docentePhaseSelect" class="form-control" onchange="updateDocentePhase()">
-                <option value="DIA_1">Día 1: Path Traversal + SQLi (Parte 1)</option>
-                <option value="DIA_2">Día 2: + SQLi (Parte 2) + XSS Reflejado/Almacenado</option>
-                <option value="DIA_3_CTF">Día 3: Competencia CTF (Ranking en Vivo)</option>
-                <option value="LIBRE">Modo Libre: Todas las jornadas</option>
-              </select>
+        <form class="form-stack" style="margin:1.25rem 0;" onsubmit="submitFlagManual(event)">
+          <div class="field">
+            <label for="flagInput" class="field-label">Validar bandera capturada</label>
+            <div class="input-wrap">
+              <input id="flagInput" name="flag" type="text" class="form-control"
+                     placeholder="FLAG{...}"
+                     autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+              <button type="submit" class="btn-primary">Enviar</button>
             </div>
-            <div class="form-group" style="display:flex; align-items:center; gap:8px;">
-              <input id="docenteDemoToggle" type="checkbox" onchange="updateDocentePhase()">
-              <label for="docenteDemoToggle" style="font-size:13px; font-weight:600; cursor:pointer;">Activar botones de Demo Rápida en el Tutor (para proyectar en clase)</label>
-            </div>
-            <div class="form-group" style="display:flex; align-items:center; gap:8px;">
-              <input id="docenteCtfToggle" type="checkbox" onchange="updateDocentePhase()">
-              <label for="docenteCtfToggle" style="font-size:13px; font-weight:600; cursor:pointer; color:#059669;">🚩 Liberar Competencia CTF y Ranking (Día 3)</label>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
-              <button type="button" class="btn-siu btn-danger" onclick="resetClassLeaderboard()">↺ Reiniciar Ranking CTF</button>
-              <button type="button" class="btn-siu btn-success" onclick="exportLeaderboardCsv()">⬇ Exportar Ranking CSV</button>
-            </div>
-            <div id="docenteFeedback" style="font-size:12.5px; margin-top:10px;"></div>
           </div>
+          <div id="flagFeedback" role="status" aria-live="polite"></div>
+        </form>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Posición</th>
+                <th>Participante</th>
+                <th>Puesto</th>
+                <th>Retos</th>
+                <th>Quizzes</th>
+                <th>Tiempo</th>
+                <th>Puntaje</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardTableBody">
+              <tr><td colspan="7" style="text-align:center; color:var(--text-secondary);">Cargando ranking...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- BARRA INFERIOR: TUTOR PURPLE TEAM -->
-  <aside id="tutorBar" class="tutor-bar open" aria-label="Tutor Purple Team">
-    <div class="tutor-bar-header" onclick="toggleTutorDrawer()">
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span class="tutor-pill">PURPLE TEAM // TUTOR</span>
-        <span id="tutorBarTitle" style="font-size:13px; font-weight:600;">Módulo 1 (Día 1): Path Traversal (CWE-22)</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span id="ctfScoreBadge" class="ctf-score-badge" style="display:none;">CTF: 0 pts (0/10)</span>
-        <button type="button" class="step-chip" onclick="event.stopPropagation(); downloadSessionReport();" title="Descargar evidencia de aprendizaje">📄 Evidencia</button>
-        <button type="button" class="step-chip" onclick="event.stopPropagation(); resetProgress();" title="Reiniciar progreso local">↺</button>
-        <span id="tutorToggleArrow" style="font-size:11.5px; color:#94a3b8;">▼ Ocultar</span>
+  <!-- ================================================================
+       DIÁLOGOS NATIVOS (<dialog>)
+       ================================================================ -->
+
+  <!-- 1. IDENTIFICACIÓN DE ALUMNO -->
+  <dialog id="identityDialog" closedby="any" aria-labelledby="identityDialogTitle">
+    <div class="dialog-header">
+      <h1 id="identityDialogTitle" class="dialog-title">Identificación en el taller</h1>
+      <button type="button" class="btn-ghost" onclick="this.closest('dialog').close()" aria-label="Cerrar">Cerrar</button>
+    </div>
+    <div class="dialog-body">
+      <p style="margin:0 0 1.15rem; color:var(--text-secondary);">
+        Registra tu nombre y número de computadora para guardar tus cuestionarios y figurar en el Ranking CTF de la sala.
+      </p>
+      <form class="form-stack" onsubmit="submitRegistration(event)">
+        <div class="field">
+          <label for="regAlias" class="field-label">Nombre o alias</label>
+          <input id="regAlias" name="alias" type="text" class="form-control" required maxlength="30"
+                 placeholder="Ej: Ana Gomez" autocomplete="name" autofocus>
+        </div>
+        <div class="field">
+          <label for="regWorkstation" class="field-label">PC o puesto (opcional)</label>
+          <input id="regWorkstation" name="workstation" type="text" class="form-control" maxlength="20"
+                 placeholder="Ej: Sala8-PC11" autocomplete="off">
+        </div>
+        <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+          <button type="submit" class="btn-primary">Guardar identificación</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 2. CRONOGRAMA -->
+  <dialog id="scheduleDialog" class="dialog-wide" closedby="any" aria-labelledby="scheduleDialogTitle">
+    <div class="dialog-header">
+      <h1 id="scheduleDialogTitle" class="dialog-title">Cronograma del taller UNSL (9 horas)</h1>
+      <button type="button" class="btn-ghost" onclick="this.closest('dialog').close()" aria-label="Cerrar">Cerrar</button>
+    </div>
+    <div class="dialog-body">
+      <div class="table-wrap" style="margin-top:0;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Jornada</th><th>Duración</th><th>Núcleo temático</th><th>Práctica en plataforma</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Día 1</strong></td><td>3 horas</td><td>Path Traversal (CWE-22) y SQLi Auth Bypass (CWE-89)</td>
+              <td>Escape de directorios, normalización de rutas, Auth Bypass en Login y cuestionario inicial.</td>
+            </tr>
+            <tr>
+              <td><strong>Día 2</strong></td><td>3 horas</td><td>UNION/Blind SQLi (CWE-89) y XSS (CWE-79)</td>
+              <td>Extracción de tabla secundaria, inferencia booleana, XSS reflejado/almacenado, OWASP Encoder y CSP.</td>
+            </tr>
+            <tr>
+              <td><strong>Día 3</strong></td><td>3 horas</td><td>Competencia CTF y puesta en común</td>
+              <td>Cadena guiada en Terminal CTF ASCII y ranking cronometrado en tiempo real.</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
+  </dialog>
 
-    <div class="tutor-drawer-body" onclick="event.stopPropagation()">
-      <div class="tutor-box">
-        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-          <button type="button" class="step-chip active" id="chip-1" onclick="selectStoryStep(1)">01 // CWE-22 Path Traversal</button>
-          <button type="button" class="step-chip" id="chip-2" onclick="selectStoryStep(2)">02 // CWE-89 SQL Injection</button>
-          <button type="button" class="step-chip" id="chip-3" onclick="selectStoryStep(3)">03 // CWE-79 XSS</button>
+  <!-- 3. PANEL DOCENTE Y MANUAL DE AYUDA -->
+  <dialog id="docenteDialog" class="dialog-wide" closedby="any" aria-labelledby="docenteDialogTitle">
+    <div class="dialog-header">
+      <h1 id="docenteDialogTitle" class="dialog-title">Control docente y ayuda</h1>
+      <button type="button" class="btn-ghost" onclick="this.closest('dialog').close()" aria-label="Cerrar">Cerrar</button>
+    </div>
+    <div class="dialog-body" style="display:flex; flex-direction:column; gap:1.5rem;">
+      <section>
+        <h2 style="margin:0 0 0.5rem; font-size:1.05rem;">Control docente de sala</h2>
+        <div id="docenteAuthBox">
+          <p style="margin:0 0 0.75rem; font-size:var(--text-sm); color:var(--text-secondary);">
+            Ingresa la clave docente para habilitar jornadas, activar el modo demostración o liberar la CTF del Día 3.
+          </p>
+          <form style="display:flex; gap:0.5rem; flex-wrap:wrap;" onsubmit="authDocente(event)">
+            <label for="docentePwdInput" class="field-label" style="position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;">Clave docente</label>
+            <input id="docentePwdInput" type="password" class="form-control" style="flex:1; min-width:200px;" placeholder="Clave docente..." autocomplete="off">
+            <button type="submit" class="btn-primary">Ingresar</button>
+          </form>
+          <div id="docenteAuthError" style="color:var(--vuln); font-size:var(--text-sm); margin-top:0.4rem;"></div>
         </div>
 
-        <div id="storyContent" style="font-size:12.5px; color:#e2e8f0; line-height:1.55;"></div>
-
-        <!-- Sistema de Pistas Progresivas (3 Niveles) -->
-        <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);">
-          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-            <button type="button" class="step-chip" id="btnNextHint" onclick="revealNextHint()">💡 Ver Pista (Nivel 1/3)</button>
-            <div class="mode-switch">
-              <button type="button" id="btnModeVuln" class="mode-btn active-vuln" onclick="setSecurityMode('vuln')">🔴 Vulnerable (Red)</button>
-              <button type="button" id="btnModeSafe" class="mode-btn" onclick="setSecurityMode('safe')">🛡️ Seguro (Blue)</button>
+        <div id="docenteControlsBox" hidden>
+          <div class="form-stack" style="max-width:100%;">
+            <div class="field">
+              <label for="docentePhaseSelect" class="field-label">Jornada habilitada para alumnos</label>
+              <select id="docentePhaseSelect" class="form-control" onchange="updateDocentePhase()">
+                <option value="DIA_1">Día 1: Path Traversal y SQLi Login (Parte 1)</option>
+                <option value="DIA_2">Día 2: + UNION/Blind SQLi y XSS</option>
+                <option value="DIA_3_CTF">Día 3: Competencia CTF</option>
+                <option value="LIBRE">Modo Libre: Todas las jornadas</option>
+              </select>
             </div>
+            <label class="quiz-opt">
+              <input id="docenteDemoToggle" type="checkbox" onchange="updateDocentePhase()">
+              <span>Activar botones de demostración rápida para proyectar en clase</span>
+            </label>
+            <label class="quiz-opt">
+              <input id="docenteCtfToggle" type="checkbox" onchange="updateDocentePhase()">
+              <span>Liberar competencia CTF y Ranking del Día 3</span>
+            </label>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary btn-danger" onclick="resetClassLeaderboard()">Reiniciar ranking</button>
+              <button type="button" class="btn-secondary btn-safe" onclick="exportLeaderboardCsv()">Exportar CSV</button>
+              <button type="button" class="btn-secondary" onclick="downloadSessionReport()">Descargar evidencia local</button>
+            </div>
+            <div id="docenteFeedback" role="status" aria-live="polite"></div>
           </div>
-          <div id="hintDisplayBox" style="font-size:12px; color:#fde68a; margin-top:8px;"></div>
-          <div id="quickPayloadButtons" style="display:none; gap:8px; flex-wrap:wrap; margin-top:8px;"></div>
         </div>
-      </div>
+      </section>
 
-      <div style="display:flex; flex-direction:column; gap:10px;">
-        <div class="telemetry-panel">
-          <strong>&gt;_ TELEMETRÍA &amp; FEEDBACK FORMATIVO</strong>
-          <div id="telemetryLog" style="margin-top:6px;">
-            <span style="color:#34d399;">listo@unsl:~$</span> Esperando interacción con el laboratorio...
-          </div>
-        </div>
+      <hr style="border:0; border-top:1px solid var(--border); margin:0;">
 
-        <div id="ctfSubmitBox" class="tutor-box" style="padding:10px 14px; display:none;">
-          <strong style="font-size:12px; color:#34d399;">🚩 VALIDAR BANDERA CTF (<code>/api/ctf/submit</code>)</strong>
-          <div style="display:flex; gap:8px; margin-top:8px;">
-            <input id="flagInput" type="text" class="flag-input" placeholder="FLAG{...}">
-            <button type="button" class="btn-siu btn-success" onclick="submitFlagManual()">SUBMIT</button>
+      <section>
+        <h2 style="margin:0 0 0.5rem; font-size:1.05rem;">Manual de soluciones (docentes / tutores)</h2>
+        <div class="manual-box">
+          <div id="ayudaLockGate">
+            <p style="margin:0 0 0.75rem;">Ingresa la clave de ayuda provista por la cátedra para ver las soluciones de referencia.</p>
+            <form style="display:flex; gap:0.5rem; flex-wrap:wrap;" onsubmit="unlockAyudaManual(event)">
+              <input id="ayudaPasswordInput" type="password" class="form-control" style="flex:1; min-width:200px; background:#020617; color:#4ade80; border-color:#334155;" placeholder="Contraseña de ayuda..." autocomplete="off">
+              <button type="submit" class="btn-secondary">Desbloquear</button>
+            </form>
+            <div id="ayudaPasswordError" style="color:#fda4af; margin-top:0.4rem;"></div>
           </div>
-          <div id="flagFeedback" style="font-size:12px; margin-top:6px;"></div>
+          <div id="ayudaManualContent" hidden>
+            <p style="margin-top:0; color:#4ade80;"><strong>Manual desbloqueado</strong></p>
+            <p><strong>Día 1 (CWE-22):</strong> <code>../confidential/flag.txt</code></p>
+            <p><strong>Día 1 (CWE-89 Login):</strong> usuario <code>' OR '1'='1</code> (o <code>agomez</code> / <code>GomezPass#2026</code>)</p>
+            <p><strong>Día 2 (CWE-89 UNION):</strong> <code>' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--</code></p>
+            <p><strong>Día 2 (CWE-89 Blind):</strong> <code>agomez' AND '1'='1</code> vs <code>agomez' AND '1'='2</code></p>
+            <p style="margin-bottom:0;"><strong>Día 2 (CWE-79 XSS):</strong> <code>&lt;img src=x onerror="alert(window.__SIU_DEMO_SESSION__)"&gt;</code></p>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
-  </aside>
+  </dialog>
 
   <script>
     // =========================================================================
-    // ESTADO GLOBAL
+    // ESTADO GLOBAL Y SINCRONIZACIÓN
     // =========================================================================
-    let currentStep = 1;
+    let activeModule = 'certificados';
+    const currentStepByModule = { m1: 1, m2: 1, m3: 1 };
     let securityMode = 'vuln';
-    let hintLevel = 0;
-    let classroomState = { activePhase: 'LIBRE', phaseLabel: 'Modo Libre', demoModeEnabled: false };
+    const hintLevelByModule = { m1: 0, m2: 0, m3: 0 };
+
+    let classroomState = { activePhase: 'LIBRE', phaseLabel: 'Modo Libre', demoModeEnabled: false, ctfUnlocked: false, resetEpoch: 1 };
     let docentePassword = sessionStorage.getItem('unsl_docente_pwd') || '';
 
     let sessionId = localStorage.getItem('unsl_session_id') || '';
+    if (!sessionId) {
+      sessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('lab-' + Math.random().toString(36).slice(2, 10));
+      localStorage.setItem('unsl_session_id', sessionId);
+    }
+
     let studentAlias = localStorage.getItem('unsl_alias') || '';
     let studentPc = localStorage.getItem('unsl_pc') || 'Sala-UNSL';
+    let hasCustomAlias = localStorage.getItem('unsl_alias_confirmed') === 'true' && Boolean(studentAlias);
+    let knownResetEpoch = Number(localStorage.getItem('unsl_reset_epoch') || '1');
+
     let capturedFlags = JSON.parse(localStorage.getItem('unsl_ctf_flags') || '[]');
     let totalPoints = parseInt(localStorage.getItem('unsl_ctf_points') || '0', 10);
-    let maxScore = 1500;
-    let totalChallengesCount = 10;
+    let pendingIdentityCallback = null;
 
-    const STORY_STEPS = {
-      1: {
-        tab: 'certificados',
-        title: 'Módulo 1 (Día 1): Path Traversal en Certificados (CWE-22)',
-        html: `<p style="margin:0;"><strong>Misión:</strong> Descarga los documentos públicos y luego intenta escapar de <code>/public/</code> usando rutas relativas para leer el archivo confidencial <code>flag.txt</code>. Luego cambia a <strong>Modo Seguro</strong> y responde el cuestionario.</p>`,
+    const MODULE_META = {
+      m1: {
         hints: [
-          'Pista 1 (Conceptual): En sistemas POSIX/Linux, dos puntos (<code>..</code>) suben un nivel en el árbol de directorios.',
-          'Pista 2 (Estructura): Desde <code>/storage/public/</code>, sube un nivel (<code>../</code>) y entra a la carpeta <code>confidential/</code>.',
-          'Pista 3 (Ejemplo): Ingresa <code>../confidential/flag.txt</code> en el campo filename.'
+          'Pista 1: En Linux y rutas relativas, dos puntos seguidos (..) suben un nivel hacia el directorio padre.',
+          'Pista 2: Desde /storage/public/, sube un nivel (../) e ingresa a la carpeta confidential/.',
+          'Pista 3: Escribe ../confidential/flag.txt en el campo filename y luego prueba activar Modo seguro.'
         ],
         demoPayloads: [
-          { label: '⚡ Demo: ../confidential/flag.txt', action: () => { document.getElementById('filenameInput').value = '../confidential/flag.txt'; handleFileDownload(); } }
+          { label: 'Demo: leer flag.txt', action: () => { setModuleStep('m1', 1); document.getElementById('filenameInput').value = '../confidential/flag.txt'; handleFileDownload(); } }
         ]
       },
-      2: {
-        tab: 'acceso',
-        title: 'Módulo 2 (Día 1-2): SQL Injection (CWE-89)',
-        html: `<p style="margin:0;"><strong>Misión:</strong> En el Día 1 realiza un Auth Bypass booleano. En el Día 2 usa <code>UNION SELECT</code> (5 columnas) para leer la tabla <code>audit_secrets</code> y prueba el verificador Blind SQLi. Luego valida con <code>PreparedStatement</code>.</p>`,
+      m2: {
         hints: [
-          'Pista 1 (Conceptual): Si el input va entre comillas simples en SQL, una comilla <code>\'</code> cierra el literal y permite inyectar operadores lógicos.',
-          'Pista 2 (Auth Bypass): Fuerza una condición siempre verdadera con <code>\' OR \'1\'=\'1</code>.',
-          'Pista 3 (UNION Día 2): La tabla <code>audit_secrets</code> tiene <code>id, code_name, secret_value, classification</code>. Completa 5 columnas con <code>\' UNION SELECT id, code_name, secret_value, classification, \'x\' FROM audit_secrets--</code>.'
+          'Pista 1: Si el servidor concatena tu entrada entre comillas simples, una comilla (\') cierra el texto y permite inyectar condiciones SQL.',
+          'Pista 2: Para Auth Bypass en el Login usa \' OR \'1\'=\'1\'-- en usuario (para comentar AND password) o \' OR \'1\'=\'1 en contraseña.',
+          'Pista 3: En el Directorio (Día 2), audit_secrets tiene 4 columnas; agrega una 5ta literal (\'x\') con: \' UNION SELECT id, code_name, secret_value, classification, \'x\' FROM audit_secrets--'
         ],
         demoPayloads: [
-          { label: "⚡ Demo: ' OR '1'='1", action: () => { document.getElementById('directorySearchInput').value = "' OR '1'='1"; executeUserSearch(false); } },
-          { label: "⚡ Demo: UNION audit_secrets", action: () => { document.getElementById('directorySearchInput').value = "' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--"; executeUserSearch(false); } }
+          { label: "Demo Login Bypass", action: () => { setModuleStep('m2', 1); document.getElementById('loginUsername').value = "' OR '1'='1'--"; document.getElementById('loginPassword').value = "test"; handleStudentLogin(); } },
+          { label: "Demo UNION audit_secrets", day2: true, action: () => { setModuleStep('m2', 2); document.getElementById('directorySearchInput').value = "' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--"; handleDirectorySearch(); } }
         ]
       },
-      3: {
-        tab: 'perfil',
-        title: 'Módulo 3 (Día 2): Cross-Site Scripting Reflejado y Almacenado (CWE-79)',
-        html: `<p style="margin:0;"><strong>Misión:</strong> Inyecta HTML/JS en el saludo reflejado (observando la exposición de <code>__SIU_DEMO_SESSION__</code>) y en las notas persistentes del servidor. Luego valida <code>Encode.forHtml()</code> + <code>CSP</code>.</p>`,
+      m3: {
         hints: [
-          'Pista 1 (Conceptual): Si el servidor concatena tu entrada sin escapar <code>&lt;</code> ni <code>&gt;</code>, el navegador la interpreta como etiqueta HTML.',
-          'Pista 2 (Estructura): Usa una etiqueta con manejador de eventos, como <code>&lt;img src=x onerror="..."&gt;</code>.',
-          'Pista 3 (Ejemplo): Envía <code>&lt;img src=x onerror="alert(\'XSS_UNSL\')"&gt;</code>.'
+          'Pista 1: Si la vista devuelve tu texto como HTML sin escapar < ni >, el navegador interpretará etiquetas inyectadas.',
+          'Pista 2: Prueba una etiqueta de imagen rota con evento onerror, como <img src=x onerror="...">.',
+          'Pista 3: Envía <img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')"> y luego repite en Modo seguro.'
         ],
         demoPayloads: [
-          { label: '⚡ Demo: XSS Reflejado', action: () => { document.getElementById('xssNameInput').value = '<img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS_UNSL\')">'; handleXssReflected(); } },
-          { label: '⚡ Demo: XSS Almacenado', action: () => { document.getElementById('xssStoredInput').value = '<img src=x onerror="console.log(\'Stored XSS\')" style="display:none"><strong style="color:#dc2626;">[Payload Almacenado en BD]</strong>'; handleXssStored(); } }
+          { label: 'Demo XSS reflejado', action: () => { setModuleStep('m3', 1); document.getElementById('xssNameInput').value = '<img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS_UNSL\')">'; handleXssReflected(); } },
+          { label: 'Demo XSS almacenado', action: () => { setModuleStep('m3', 2); document.getElementById('xssStoredInput').value = '<strong style="color:#be123c;">[Payload HTML persistido en servidor]</strong>'; handleXssStored(); } }
         ]
       }
     };
 
+    // Fallback de light-dismiss para <dialog closedby="any"> en navegadores sin soporte nativo
+    function setupDialogFallback() {
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (e, dlg) => {
+          const r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        document.querySelectorAll('dialog[closedby="any"]').forEach(dlg => {
+          let pressedOutside = false;
+          dlg.addEventListener('pointerdown', e => { pressedOutside = isOutside(e, dlg); });
+          dlg.addEventListener('pointerup', e => { if (pressedOutside && isOutside(e, dlg)) dlg.close(); });
+        });
+      }
+      document.getElementById('identityDialog').addEventListener('close', () => {
+        if (!hasCustomAlias) pendingIdentityCallback = null;
+      });
+    }
+
     // =========================================================================
-    // REGISTRO DE PARTICIPANTE Y SINCRONIZACIÓN DE JORNADA
+    // IDENTIFICACIÓN DIFERIDA Y SINCRONIZACIÓN DE AULA
     // =========================================================================
-    function openRegisterModal() {
-      document.getElementById('regAlias').value = studentAlias || '';
+    function openIdentityDialog() {
+      document.getElementById('regAlias').value = hasCustomAlias ? studentAlias : '';
       document.getElementById('regWorkstation').value = studentPc || 'Sala-UNSL';
-      document.getElementById('registerModal').classList.add('open');
+      document.getElementById('identityDialog').showModal();
+    }
+
+    function requireIdentityThen(callback) {
+      if (hasCustomAlias) {
+        callback();
+        return;
+      }
+      pendingIdentityCallback = callback;
+      openIdentityDialog();
     }
 
     async function submitRegistration(e) {
       e.preventDefault();
       const alias = document.getElementById('regAlias').value.trim();
       const workstation = document.getElementById('regWorkstation').value.trim() || 'Sala-UNSL';
+      if (!alias) return;
+
       try {
         const res = await fetch('/api/ctf/register', {
           method: 'POST',
@@ -1104,138 +1542,207 @@ headers.set("Content-Security-Policy",
         sessionId = data.sessionId;
         studentAlias = data.alias;
         studentPc = data.workstation;
+        hasCustomAlias = true;
         localStorage.setItem('unsl_session_id', sessionId);
         localStorage.setItem('unsl_alias', studentAlias);
         localStorage.setItem('unsl_pc', studentPc);
-        document.getElementById('registerModal').classList.remove('open');
-        updateStudentBadge();
+        localStorage.setItem('unsl_alias_confirmed', 'true');
+        if (data.resetEpoch) {
+          knownResetEpoch = Number(data.resetEpoch);
+          localStorage.setItem('unsl_reset_epoch', String(knownResetEpoch));
+        }
+
+        document.getElementById('identityDialog').close();
+        updateIdentityButton();
         loadStoredNotes();
+
+        if (typeof pendingIdentityCallback === 'function') {
+          const cb = pendingIdentityCallback;
+          pendingIdentityCallback = null;
+          cb();
+        }
       } catch (err) {
         alert('Error registrando participante: ' + err.message);
       }
     }
 
-    function updateStudentBadge() {
-      document.getElementById('studentAliasLabel').textContent = studentAlias || 'Sin registrar';
-      document.getElementById('studentPcLabel').textContent = studentPc || 'Sala';
+    function updateIdentityButton() {
+      const btn = document.getElementById('studentIdentityBtn');
+      btn.textContent = hasCustomAlias ? `${studentAlias} (${studentPc})` : 'Identificarse';
     }
 
     async function syncClassroomState() {
       try {
         const res = await fetch('/api/classroom/state');
         classroomState = await res.json();
-        document.getElementById('phaseBadge').textContent = classroomState.phaseLabel || classroomState.activePhase;
-        renderQuickPayloads();
+        document.getElementById('phaseLabel').textContent = classroomState.phaseLabel || classroomState.activePhase;
+
+        if (classroomState.resetEpoch && Number(classroomState.resetEpoch) !== knownResetEpoch) {
+          knownResetEpoch = Number(classroomState.resetEpoch);
+          localStorage.setItem('unsl_reset_epoch', String(knownResetEpoch));
+          capturedFlags = [];
+          totalPoints = 0;
+          localStorage.removeItem('unsl_ctf_flags');
+          localStorage.removeItem('unsl_ctf_points');
+        }
+
+        renderDemoButtons();
         applyPhaseLocks();
       } catch (_) {}
     }
 
+    async function syncParticipantFromServer() {
+      try {
+        const res = await fetch(`/api/ctf/me?sessionId=${encodeURIComponent(sessionId)}`);
+        if (!res.ok) return;
+        const me = await res.json();
+        if (me.registered && me.customAlias) {
+          hasCustomAlias = true;
+          studentAlias = me.alias;
+          studentPc = me.workstation || studentPc;
+          localStorage.setItem('unsl_alias', studentAlias);
+          localStorage.setItem('unsl_pc', studentPc);
+          localStorage.setItem('unsl_alias_confirmed', 'true');
+          updateIdentityButton();
+        }
+      } catch (_) {}
+    }
+
     function applyPhaseLocks() {
-      const phase = classroomState.activePhase;
+      const isDay1Only = classroomState.activePhase === 'DIA_1';
       const ctfOpen = Boolean(classroomState.ctfUnlocked);
-      const perfilTab = document.querySelector('.siu-tab[data-tab="perfil"]');
-      if (perfilTab) {
-        const locked = (phase === 'DIA_1');
-        perfilTab.classList.toggle('locked', locked);
-        perfilTab.title = locked ? 'Disponible en Día 2' : '';
+
+      const perfilBtn = document.getElementById('tabBtn-perfil');
+      if (perfilBtn) {
+        perfilBtn.classList.toggle('locked', isDay1Only);
+        perfilBtn.title = isDay1Only ? 'Habilitado a partir del Día 2' : '';
       }
 
-      const rankingBtn = document.getElementById('tabBtnRanking');
-      const scoreBadge = document.getElementById('ctfScoreBadge');
-      const submitBox = document.getElementById('ctfSubmitBox');
-      const ctfLink = document.getElementById('ctfTerminalLink');
-      if (rankingBtn) rankingBtn.style.display = ctfOpen ? 'inline-flex' : 'none';
-      if (scoreBadge) scoreBadge.style.display = ctfOpen ? 'inline-block' : 'none';
-      if (submitBox) submitBox.style.display = ctfOpen ? 'block' : 'none';
-      if (ctfLink) ctfLink.style.display = ctfOpen ? 'inline-flex' : 'none';
-
-      if (!ctfOpen && document.getElementById('tab-ranking')?.classList.contains('active')) {
-        switchTab('certificados');
-      }
-    }
-
-    // =========================================================================
-    // NAVEGACIÓN Y TUTOR
-    // =========================================================================
-    function switchTab(tabId, fromSync = false) {
-      const btn = document.querySelector(`.siu-tab[data-tab="${tabId}"]`);
-      if (btn && btn.classList.contains('locked')) {
-        updateTelemetry('JORNADA BLOQUEADA', 'Este módulo se habilitará en el <strong>Día 2</strong> desde el Panel Docente.');
-        return;
-      }
-      document.querySelectorAll('.siu-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
-
-      if (tabId === 'certificados') { loadPublicFiles(); if (!fromSync) selectStoryStep(1, true); }
-      if (tabId === 'acceso' && !fromSync) { selectStoryStep(2, true); }
-      if (tabId === 'perfil') { loadStoredNotes(); if (!fromSync) selectStoryStep(3, true); }
-      if (tabId === 'ranking') { loadLeaderboard(); loadChallengesList(); }
-    }
-
-    function selectStoryStep(step, fromTab = false) {
-      currentStep = step;
-      hintLevel = 0;
-      document.getElementById('hintDisplayBox').innerHTML = '';
-      document.getElementById('btnNextHint').textContent = '💡 Ver Pista (Nivel 1/3)';
-      const data = STORY_STEPS[step];
-      document.getElementById('tutorBarTitle').textContent = data.title;
-      document.getElementById('storyContent').innerHTML = data.html;
-      [1, 2, 3].forEach(n => document.getElementById('chip-' + n).classList.toggle('active', n === step));
-      renderQuickPayloads();
-      if (!fromTab) switchTab(data.tab, true);
-    }
-
-    function renderQuickPayloads() {
-      const container = document.getElementById('quickPayloadButtons');
-      const showDemo = Boolean(classroomState.demoModeEnabled);
-      container.style.display = showDemo ? 'flex' : 'none';
-      container.innerHTML = '';
-      if (!showDemo) return;
-      (STORY_STEPS[currentStep]?.demoPayloads || []).forEach(p => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn-siu btn-danger';
-        btn.style.fontSize = '11.5px';
-        btn.textContent = p.label;
-        btn.onclick = p.action;
-        container.appendChild(btn);
+      // Bloquear sub-pasos del Día 2 en Módulo 2 cuando el aula está en DIA_1
+      ['btn-m2-s2', 'btn-m2-s3', 'btn-m2-s4'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.disabled = isDay1Only;
+          btn.title = isDay1Only ? 'Disponible en Día 2' : '';
+        }
       });
-    }
+      const nextFromS1 = document.getElementById('nextFromM2S1');
+      if (nextFromS1) nextFromS1.hidden = isDay1Only;
 
-    function revealNextHint() {
-      const hints = STORY_STEPS[currentStep].hints;
-      if (hintLevel < hints.length) {
-        hintLevel++;
-        document.getElementById('hintDisplayBox').innerHTML = hints.slice(0, hintLevel).map(h => `<div style="margin-top:3px;">• ${h}</div>`).join('');
-        document.getElementById('btnNextHint').textContent = hintLevel < hints.length
-          ? `💡 Ver Pista (Nivel ${hintLevel + 1}/3)`
-          : '💡 Todas las pistas visibles';
+      if (isDay1Only && activeModule === 'acceso' && currentStepByModule.m2 > 1) {
+        setModuleStep('m2', 1);
+      }
+      if (isDay1Only && activeModule === 'perfil') {
+        switchModule('acceso');
+      }
+
+      const rankingBtn = document.getElementById('tabBtn-ranking');
+      const ctfLink = document.getElementById('ctfTerminalLink');
+      if (rankingBtn) rankingBtn.hidden = !ctfOpen;
+      if (ctfLink) ctfLink.hidden = !ctfOpen;
+
+      if (!ctfOpen && activeModule === 'ranking') {
+        switchModule('certificados');
       }
     }
 
-    function toggleTutorDrawer() {
-      const bar = document.getElementById('tutorBar');
-      bar.classList.toggle('open');
-      document.getElementById('tutorToggleArrow').textContent = bar.classList.contains('open') ? '▼ Ocultar' : '▲ Abrir Tutor';
+    // =========================================================================
+    // NAVEGACIÓN DE MÓDULOS, PASOS, MODO Y PISTAS
+    // =========================================================================
+    function switchModule(tabId) {
+      const tabBtn = document.getElementById('tabBtn-' + tabId);
+      if (!tabBtn || tabBtn.classList.contains('locked')) return;
+
+      activeModule = tabId;
+      document.querySelectorAll('.module-tab').forEach(btn => {
+        btn.setAttribute('aria-selected', String(btn.dataset.tab === tabId));
+      });
+      document.querySelectorAll('.module-panel').forEach(panel => {
+        panel.hidden = (panel.id !== 'panel-' + tabId);
+      });
+
+      if (tabId === 'certificados') loadPublicFiles();
+      if (tabId === 'perfil') loadStoredNotes();
+      if (tabId === 'ranking') loadLeaderboard();
+    }
+
+    function setModuleStep(mod, stepNum) {
+      const targetBtn = document.getElementById(`btn-${mod}-s${stepNum}`);
+      if (targetBtn && targetBtn.disabled) return;
+
+      currentStepByModule[mod] = stepNum;
+      const totalSteps = mod === 'm2' ? 4 : 3;
+      for (let i = 1; i <= totalSteps; i++) {
+        const btn = document.getElementById(`btn-${mod}-s${i}`);
+        const panel = document.getElementById(`${mod}-s${i}`);
+        if (btn) btn.setAttribute('aria-current', i === stepNum ? 'step' : 'false');
+        if (panel) panel.hidden = (i !== stepNum);
+      }
+
+      // Mostrar selector Vulnerable/Seguro y pistas solo en pasos prácticos (no en código/quiz final)
+      const isReviewStep = (mod === 'm2' && stepNum === 4) || ((mod === 'm1' || mod === 'm3') && stepNum === 3) || (mod === 'm1' && stepNum === 2);
+      const toolbar = document.getElementById(`toolbar-${mod}`);
+      if (toolbar) toolbar.hidden = isReviewStep;
+
+      if (mod === 'm3' && stepNum === 2) loadStoredNotes();
     }
 
     function setSecurityMode(mode) {
       securityMode = mode;
-      document.getElementById('btnModeVuln').className = 'mode-btn' + (mode === 'vuln' ? ' active-vuln' : '');
-      document.getElementById('btnModeSafe').className = 'mode-btn' + (mode === 'safe' ? ' active-safe' : '');
-      updateTelemetry('MODO ACTUAL', mode === 'vuln' ? '🔴 VULNERABLE (Red Team)' : '🛡️ SEGURO (Blue Team)');
-      if (document.getElementById('tab-perfil').classList.contains('active')) loadStoredNotes();
+      document.querySelectorAll('.mode-option').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode));
+      });
+      if (activeModule === 'perfil' && currentStepByModule.m3 === 2) {
+        loadStoredNotes();
+      }
     }
 
-    function updateTelemetry(title, details) {
-      document.getElementById('telemetryLog').innerHTML =
-        `<div><span style="color:#34d399;">[${new Date().toLocaleTimeString()}]</span> <strong>${escapeHtml(title)}</strong></div>`
-        + `<div style="margin-top:3px;">${details}</div>`;
+    function revealModuleHint(mod) {
+      const hints = MODULE_META[mod]?.hints || [];
+      if (hintLevelByModule[mod] < hints.length) {
+        hintLevelByModule[mod]++;
+      }
+      const level = hintLevelByModule[mod];
+      const box = document.getElementById(`hintBox-${mod}`);
+      const btn = document.getElementById(`hintBtn-${mod}`);
+      if (level > 0) {
+        box.hidden = false;
+        box.innerHTML = hints.slice(0, level).map(h => `<div>${escapeHtml(h)}</div>`).join('');
+      }
+      if (btn) {
+        btn.textContent = level < hints.length ? `Pedir pista (${level}/${hints.length})` : `Pistas visibles (${level}/${hints.length})`;
+      }
     }
 
-    function toggleDiff(id) {
-      const el = document.getElementById(id);
-      el.style.display = el.style.display === 'none' ? 'grid' : 'none';
+    function renderDemoButtons() {
+      const enabled = Boolean(classroomState.demoModeEnabled);
+      const isDay1 = classroomState.activePhase === 'DIA_1';
+      ['m1', 'm2', 'm3'].forEach(mod => {
+        const container = document.getElementById(`demoBox-${mod}`);
+        if (!container) return;
+        container.hidden = !enabled;
+        container.innerHTML = '';
+        if (!enabled) return;
+
+        (MODULE_META[mod]?.demoPayloads || []).forEach(item => {
+          if (item.day2 && isDay1) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-secondary btn-danger';
+          btn.textContent = item.label;
+          btn.onclick = item.action;
+          container.appendChild(btn);
+        });
+      });
+    }
+
+    function showTelemetry(boxId, bodyId, text) {
+      const box = document.getElementById(boxId);
+      const body = document.getElementById(bodyId);
+      if (box && body) {
+        box.hidden = false;
+        body.textContent = text;
+      }
     }
 
     // =========================================================================
@@ -1247,12 +1754,12 @@ headers.set("Content-Security-Policy",
         const res = await fetch('/api/files/list');
         const data = await res.json();
         listEl.innerHTML = (data.files || []).map(f => `
-          <button type="button" class="btn-siu btn-secondary" style="margin:3px 6px 3px 0; font-size:12px;"
+          <button type="button" class="btn-secondary"
                   onclick="document.getElementById('filenameInput').value='${escapeHtml(f.filename)}'; handleFileDownload();">
-            📄 ${escapeHtml(f.filename)} (${f.sizeBytes} B)
-          </button>`).join('') || '<em>Sin archivos.</em>';
-      } catch (err) {
-        listEl.innerHTML = '<span style="color:#dc2626;">Error listando archivos.</span>';
+            ${escapeHtml(f.filename)} (${f.sizeBytes} B)
+          </button>`).join('') || '<span>Sin archivos disponibles.</span>';
+      } catch (_) {
+        listEl.textContent = 'No se pudo cargar la lista de archivos.';
       }
     }
 
@@ -1266,24 +1773,24 @@ headers.set("Content-Security-Policy",
         const res = await fetch(url);
         const modeHeader = res.headers.get('X-PurpleTeam-Mode') || securityMode;
         const resolvedPath = res.headers.get('X-PurpleTeam-Resolved-Path') || '-';
-        updateTelemetry(`GET ${url}`, `HTTP ${res.status} | ${escapeHtml(modeHeader)}<br>Ruta resuelta: <code>${escapeHtml(resolvedPath)}</code>`);
+        showTelemetry('telemetry-m1', 'telemetryBody-m1', `GET ${url}\nHTTP ${res.status} | ${modeHeader}\nRuta resuelta: ${resolvedPath}`);
 
         if (res.status === 403) {
           const ct = res.headers.get('Content-Type') || '';
           if (ct.includes('application/json')) {
             const errJson = await res.json();
-            out.innerHTML = `<div class="alert-box alert-success"><strong>🛡️ BLOQUEO BLUE TEAM (403 Forbidden)</strong><br>${escapeHtml(errJson.securityReason)}<br><code>${escapeHtml(errJson.remediationRule)}</code>${errJson.blueTeamFlag ? `<br><strong>Bandera:</strong> <code>${escapeHtml(errJson.blueTeamFlag)}</code>` : ''}</div>`;
+            out.innerHTML = `<div class="notice notice-safe"><strong>Bloqueo seguro (HTTP 403)</strong><br>${escapeHtml(errJson.securityReason)}<br><code>${escapeHtml(errJson.remediationRule)}</code>${errJson.blueTeamFlag ? `<br>Bandera: <code>${escapeHtml(errJson.blueTeamFlag)}</code>` : ''}</div>`;
             if (errJson.blueTeamFlag) autoSubmitFlag(errJson.blueTeamFlag);
           } else {
             const txt = await res.text();
-            out.innerHTML = `<div class="alert-box alert-warn">${escapeHtml(txt)}</div>`;
+            out.innerHTML = `<div class="notice notice-warn">${escapeHtml(txt)}</div>`;
           }
           return;
         }
 
         const text = await res.text();
         if (!res.ok) {
-          out.innerHTML = `<div class="alert-box alert-danger">${escapeHtml(text)}<br><small>Feedback: Verifica la cantidad de niveles <code>../</code> desde <code>/storage/public/</code>.</small></div>`;
+          out.innerHTML = `<div class="notice notice-vuln">${escapeHtml(text)}</div>`;
           return;
         }
 
@@ -1291,121 +1798,173 @@ headers.set("Content-Security-Policy",
         let banner = '';
         if (flagMatch) {
           autoSubmitFlag(flagMatch[0]);
-          document.getElementById('chip-1').classList.add('completed');
-          banner = `<div class="alert-box alert-info"><strong>🎉 ¡Archivo confidencial leído!</strong> Bandera: <code>${escapeHtml(flagMatch[0])}</code></div>`;
+          banner = `<div class="notice notice-info"><strong>Archivo confidencial leído</strong><br>Bandera capturada: <code>${escapeHtml(flagMatch[0])}</code></div>`;
         }
-        out.innerHTML = banner + `<pre class="code-viewer">${escapeHtml(text)}</pre>`;
+        out.innerHTML = banner + `<pre class="code-output">${escapeHtml(text)}</pre>`;
       } catch (err) {
-        out.innerHTML = `<div class="alert-box alert-danger">Error de red: ${escapeHtml(err.message)}</div>`;
+        out.innerHTML = `<div class="notice notice-vuln">Error de red: ${escapeHtml(err.message)}</div>`;
       }
     }
 
-    // =========================================================================
-    // MÓDULO 2: SQL INJECTION
-    // =========================================================================
-    function handleStudentLogin(e) {
-      e.preventDefault();
-      const user = document.getElementById('loginUsername').value.trim();
-      document.getElementById('directorySearchInput').value = user;
-      executeUserSearch(true);
+    function testSafePathTraversalFromStep2() {
+      setSecurityMode('safe');
+      setModuleStep('m1', 1);
+      document.getElementById('filenameInput').value = '../confidential/flag.txt';
+      handleFileDownload();
     }
 
-    async function executeUserSearch(isFromLogin = false) {
-      const username = (isFromLogin ? document.getElementById('loginUsername').value : document.getElementById('directorySearchInput').value).trim();
+    // =========================================================================
+    // MÓDULO 2: SQL INJECTION (LOGIN REAL + UNION + BLIND)
+    // =========================================================================
+    function togglePasswordMask() {
+      const input = document.getElementById('loginPassword');
+      const btn = document.getElementById('toggleLoginPwd');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', String(show));
+      btn.textContent = show ? 'Ocultar' : 'Mostrar';
+    }
+
+    async function handleStudentLogin(e) {
+      if (e) e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const area = document.getElementById('loginResultArea');
+
+      try {
+        const res = await fetch('/api/users/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, mode: securityMode })
+        });
+        const data = await res.json();
+        showTelemetry('telemetry-m2-s1', 'telemetryBody-m2-s1', `POST /api/users/login (${data.mode || securityMode})\nSQL: ${data.executedQuery || '-'}`);
+
+        if (data.status === 'SQL_ERROR') {
+          area.innerHTML = `<div class="notice notice-vuln"><strong>Error SQL:</strong> ${escapeHtml(data.errorMessage)}<br>${escapeHtml(data.securityAnalysis || '')}</div>`;
+          return;
+        }
+
+        if (data.redTeamFlag) autoSubmitFlag(data.redTeamFlag);
+        if (data.blueTeamFlag) autoSubmitFlag(data.blueTeamFlag);
+
+        if (data.authenticated) {
+          activateSiuSession(data.user.username, data.user.role);
+          if (data.bypassed) {
+            area.innerHTML = `<div class="notice notice-info"><strong>Bypass de autenticación exitoso</strong><br>Ingresaste como <strong>${escapeHtml(data.user.username)}</strong> (${escapeHtml(data.user.role)}) sin conocer la contraseña.<br>Bandera: <code>${escapeHtml(data.redTeamFlag)}</code></div>`;
+          } else {
+            area.innerHTML = `<div class="notice notice-safe"><strong>Sesión iniciada correctamente</strong><br>Bienvenido, <strong>${escapeHtml(data.user.username)}</strong> (${escapeHtml(data.user.role)}).</div>`;
+          }
+        } else {
+          if (data.blueTeamFlag) {
+            area.innerHTML = `<div class="notice notice-safe"><strong>Inyección bloqueada con PreparedStatement</strong><br>${escapeHtml(data.securityAnalysis)}<br>Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code></div>`;
+          } else {
+            area.innerHTML = `<div class="notice notice-warn">${escapeHtml(data.message || 'Credenciales inválidas.')}</div>`;
+          }
+        }
+      } catch (err) {
+        area.innerHTML = `<div class="notice notice-vuln">Error de red: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function handleDirectorySearch(e) {
+      if (e) e.preventDefault();
+      const username = document.getElementById('directorySearchInput').value.trim();
+      const targetEl = document.getElementById('directorySearchResults');
       const url = `/api/users/search?username=${encodeURIComponent(username)}&mode=${securityMode}`;
-      const targetEl = document.getElementById(isFromLogin ? 'sqliResultArea' : 'directorySearchResults');
 
       try {
         const res = await fetch(url);
         const data = await res.json();
-        updateTelemetry(`GET ${url}`, `HTTP ${res.status} | ${escapeHtml(data.mode || '')}<br>SQL: <code>${escapeHtml(data.executedQuery || '')}</code>`);
+        showTelemetry('telemetry-m2-s2', 'telemetryBody-m2-s2', `GET ${url}\nHTTP ${res.status} | ${data.mode || ''}\nSQL: ${data.executedQuery || ''}`);
 
         if (data.status === 'SQL_ERROR') {
-          targetEl.innerHTML = `<div class="alert-box alert-danger"><strong>Error SQL:</strong> ${escapeHtml(data.errorMessage)}<br><small>Feedback formativo: Revisa las comillas simples, el número de columnas en UNION (deben ser 5) o si intentaste un comando de escritura bloqueado por el usuario Read-Only.</small></div>`;
+          targetEl.innerHTML = `<div class="notice notice-vuln"><strong>Error SQL:</strong> ${escapeHtml(data.errorMessage)}<br>Recuerda igualar las 5 columnas de la consulta original o verificar comandos bloqueados por solo lectura.</div>`;
           return;
         }
 
         if (data.blueTeamFlag) autoSubmitFlag(data.blueTeamFlag);
-        if (data.redTeamFlag) { autoSubmitFlag(data.redTeamFlag); document.getElementById('chip-2').classList.add('completed'); }
+        if (data.redTeamFlag) autoSubmitFlag(data.redTeamFlag);
         if (data.unionFlag) autoSubmitFlag(data.unionFlag);
 
         let html = '';
         if (data.mode && data.mode.includes('REMEDIATED')) {
-          html += `<div class="alert-box alert-success"><strong>🛡️ Consulta Parametrizada</strong><br>${escapeHtml(data.securityAnalysis)}<br>Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code></div>`;
-        } else if (data.rowCount > 1) {
-          activateSession(data.users[0].username, data.users[0].role);
-          html += `<div class="alert-box alert-info"><strong>🔓 ¡Inyección SQL exitosa!</strong> Se devolvieron ${data.rowCount} filas.${data.unionFlag ? ` Bandera UNION: <code>${escapeHtml(data.unionFlag)}</code>` : ''}</div>`;
-        } else if (data.rowCount === 1) {
-          activateSession(data.users[0].username, data.users[0].role);
-        } else {
-          html += `<div class="alert-box alert-warn">0 resultados para <code>${escapeHtml(username)}</code>.</div>`;
+          html += `<div class="notice notice-safe"><strong>Consulta parametrizada</strong><br>${escapeHtml(data.securityAnalysis)}<br>Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code></div>`;
+        } else if (data.rowCount > 1 || data.unionFlag) {
+          html += `<div class="notice notice-info"><strong>Consulta alterada:</strong> ${data.rowCount} filas devueltas.${data.unionFlag ? `<br>Bandera UNION: <code>${escapeHtml(data.unionFlag)}</code>` : ''}</div>`;
+        } else if (data.rowCount === 0) {
+          html += `<div class="notice notice-warn">Sin resultados para <code>${escapeHtml(username)}</code>.</div>`;
         }
 
         if (data.users && data.users.length > 0) {
           const hasSecrets = data.users[0].password !== undefined;
-          html += `<table class="siu-table"><thead><tr><th>ID</th><th>Usuario</th><th>Rol</th>${hasSecrets ? '<th>Password / Secreto</th><th>DNI/SSN</th>' : ''}</tr></thead><tbody>`;
+          html += `<div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Usuario</th><th>Rol</th>${hasSecrets ? '<th>Password / Secreto</th><th>DNI / Clasificación</th>' : ''}</tr></thead><tbody>`;
           data.users.forEach(u => {
-            html += `<tr><td>${escapeHtml(u.id)}</td><td>${escapeHtml(u.username)}</td><td>${escapeHtml(u.role)}</td>${hasSecrets ? `<td style="color:#dc2626;font-family:monospace;">${escapeHtml(u.password)}</td><td>${escapeHtml(u.ssn)}</td>` : ''}</tr>`;
+            html += `<tr><td>${escapeHtml(u.id)}</td><td>${escapeHtml(u.username)}</td><td>${escapeHtml(u.role)}</td>${hasSecrets ? `<td style="color:var(--vuln); font-family:var(--font-mono);">${escapeHtml(u.password)}</td><td>${escapeHtml(u.ssn)}</td>` : ''}</tr>`;
           });
-          html += `</tbody></table>`;
+          html += `</tbody></table></div>`;
         }
         targetEl.innerHTML = html;
       } catch (err) {
-        targetEl.innerHTML = `<div class="alert-box alert-danger">Error: ${escapeHtml(err.message)}</div>`;
+        targetEl.innerHTML = `<div class="notice notice-vuln">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
-    async function executeBlindCheck() {
+    async function handleBlindCheck(e) {
+      if (e) e.preventDefault();
       const username = document.getElementById('blindInput').value.trim();
       const target = document.getElementById('blindResultArea');
       const url = `/api/users/check?username=${encodeURIComponent(username)}&mode=${securityMode}`;
+
       try {
         const res = await fetch(url);
         const data = await res.json();
-        updateTelemetry(`GET ${url}`, `Blind SQLi exists=${data.exists} | ${escapeHtml(data.mode || '')}`);
+        showTelemetry('telemetry-m2-s3', 'telemetryBody-m2-s3', `GET ${url}\nHTTP ${res.status} | exists = ${data.exists}\nSQL: ${data.executedQuery || '-'}`);
         if (data.blueTeamFlag) autoSubmitFlag(data.blueTeamFlag);
-        target.innerHTML = `<div class="alert-box ${data.exists ? 'alert-info' : 'alert-warn'}">Resultado booleano: <strong>exists = ${data.exists}</strong> ${data.blindHint ? `<br><small>${escapeHtml(data.blindHint)}</small>` : ''}</div>`;
+        target.innerHTML = `<div class="notice ${data.exists ? 'notice-info' : 'notice-warn'}">Resultado booleano: <strong>exists = ${data.exists}</strong>${data.blindHint ? `<br>${escapeHtml(data.blindHint)}` : ''}</div>`;
       } catch (err) {
-        target.innerHTML = `<div class="alert-box alert-danger">Error: ${escapeHtml(err.message)}</div>`;
+        target.innerHTML = `<div class="notice notice-vuln">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
-    function activateSession(username, role) {
+    function activateSiuSession(username, role) {
       document.getElementById('sessionUsername').textContent = username;
       document.getElementById('sessionRole').textContent = role || 'STUDENT';
-      document.getElementById('sessionPill').classList.add('active');
+      document.getElementById('siuSessionStrip').hidden = false;
     }
-    function logoutSession() {
-      document.getElementById('sessionPill').classList.remove('active');
-      document.getElementById('sqliResultArea').innerHTML = '';
+
+    function logoutSiuSession() {
+      document.getElementById('siuSessionStrip').hidden = true;
+      document.getElementById('loginResultArea').innerHTML = '';
     }
 
     // =========================================================================
-    // MÓDULO 3: XSS REFLEJADO Y ALMACENADO EN SERVIDOR
+    // MÓDULO 3: XSS REFLEJADO Y ALMACENADO
     // =========================================================================
     async function handleXssReflected(e) {
       if (e) e.preventDefault();
       const name = document.getElementById('xssNameInput').value || 'Invitado';
       const url = `/api/profile/greet?name=${encodeURIComponent(name)}&mode=${securityMode}`;
       const preview = document.getElementById('xssReflectedPreview');
+
       try {
         const res = await fetch(url);
-        const csp = res.headers.get('Content-Security-Policy') || 'ABSENT';
+        const csp = res.headers.get('Content-Security-Policy') || 'AUSENTE';
         const redFlag = res.headers.get('X-PurpleTeam-Red-Flag');
         const blueFlag = res.headers.get('X-PurpleTeam-Blue-Flag');
-        updateTelemetry(`GET ${url}`, `HTTP ${res.status} | CSP: <code>${escapeHtml(csp)}</code>`);
+        showTelemetry('telemetry-m3-s1', 'telemetryBody-m3-s1', `GET ${url}\nHTTP ${res.status}\nContent-Security-Policy: ${csp}`);
 
         const htmlBody = await res.text();
-        if (redFlag) { autoSubmitFlag(redFlag); document.getElementById('chip-3').classList.add('completed'); }
+        if (redFlag) autoSubmitFlag(redFlag);
         if (blueFlag) autoSubmitFlag(blueFlag);
 
         let alertHtml = '';
-        if (redFlag) alertHtml = `<div class="alert-box alert-info"><strong>🎉 ¡XSS Reflejado detectado!</strong> Bandera: <code>${escapeHtml(redFlag)}</code></div>`;
-        else if (blueFlag) alertHtml = `<div class="alert-box alert-success"><strong>🛡️ Mitigado con OWASP Encoder + CSP</strong> Bandera: <code>${escapeHtml(blueFlag)}</code></div>`;
+        if (redFlag) alertHtml = `<div class="notice notice-info"><strong>XSS reflejado detectado</strong><br>Bandera: <code>${escapeHtml(redFlag)}</code></div>`;
+        else if (blueFlag) alertHtml = `<div class="notice notice-safe"><strong>Mitigado con OWASP Encoder + CSP</strong><br>Bandera: <code>${escapeHtml(blueFlag)}</code></div>`;
 
-        preview.innerHTML = alertHtml + `<iframe sandbox="allow-scripts allow-modals" title="Saludo" style="width:100%; height:240px; border:1px solid #cbd5e1; border-radius:4px; margin-top:8px; background:#fff;" srcdoc="${htmlBody.replace(/"/g, '&quot;')}"></iframe>`;
+        preview.innerHTML = alertHtml + `<iframe sandbox="allow-scripts allow-modals" title="Vista previa del perfil" style="width:100%; height:240px; border:1px solid var(--border); border-radius:6px; margin-top:1rem; background:#fff;" srcdoc="${htmlBody.replace(/"/g, '&quot;')}"></iframe>`;
       } catch (err) {
-        preview.innerHTML = `<div class="alert-box alert-danger">Error: ${escapeHtml(err.message)}</div>`;
+        preview.innerHTML = `<div class="notice notice-vuln">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -1414,42 +1973,46 @@ headers.set("Content-Security-Policy",
       const input = document.getElementById('xssStoredInput');
       const content = input.value.trim();
       if (!content) return;
+
       try {
         const res = await fetch('/api/profile/notes', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId || 'default' },
+          headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId },
           body: JSON.stringify({ author: studentAlias || 'Alumno UNSL', content, mode: securityMode })
         });
         const data = await res.json();
         input.value = '';
+        const feedback = document.getElementById('xssStoredFeedback');
         if (data.redTeamFlag) {
           autoSubmitFlag(data.redTeamFlag);
-          document.getElementById('xssStoredFeedback').innerHTML = `<div class="alert-box alert-info"><strong>🎉 ¡XSS Almacenado persistido en BD!</strong> Bandera: <code>${escapeHtml(data.redTeamFlag)}</code></div>`;
+          feedback.innerHTML = `<div class="notice notice-info"><strong>XSS almacenado persistido</strong><br>Bandera: <code>${escapeHtml(data.redTeamFlag)}</code></div>`;
         } else if (data.blueTeamFlag) {
           autoSubmitFlag(data.blueTeamFlag);
-          document.getElementById('xssStoredFeedback').innerHTML = `<div class="alert-box alert-success"><strong>🛡️ Nota sanitizada antes de persistir</strong> Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code></div>`;
+          feedback.innerHTML = `<div class="notice notice-safe"><strong>Observación sanitizada antes de guardar</strong><br>Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code></div>`;
+        } else {
+          feedback.innerHTML = '';
         }
         await loadStoredNotes();
       } catch (err) {
-        document.getElementById('xssStoredFeedback').innerHTML = `<div class="alert-box alert-danger">Error: ${escapeHtml(err.message)}</div>`;
+        document.getElementById('xssStoredFeedback').innerHTML = `<div class="notice notice-vuln">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
     async function loadStoredNotes() {
       const wall = document.getElementById('xssStoredWall');
       try {
-        const res = await fetch('/api/profile/notes', { headers: { 'X-Lab-Session': sessionId || 'default' } });
+        const res = await fetch('/api/profile/notes', { headers: { 'X-Lab-Session': sessionId } });
         const data = await res.json();
         if (!data.notes || data.notes.length === 0) {
-          wall.innerHTML = '<em style="color:#6b7280; font-size:12.5px;">No hay observaciones guardadas para tu sesión.</em>';
+          wall.innerHTML = '<p style="color:var(--text-secondary); font-size:var(--text-sm);">No hay observaciones guardadas para tu sesión.</p>';
           return;
         }
         wall.innerHTML = '';
         data.notes.forEach(n => {
           const item = document.createElement('div');
-          item.className = 'xss-wall-item';
+          item.className = 'note-item';
           const meta = document.createElement('div');
-          meta.style.cssText = 'font-size:11.5px; color:#64748b; margin-bottom:4px;';
+          meta.className = 'note-meta';
           meta.textContent = `${n.author} (${n.created_at})`;
           const body = document.createElement('div');
           if (securityMode === 'vuln') body.innerHTML = n.content;
@@ -1462,69 +2025,73 @@ headers.set("Content-Security-Policy",
     }
 
     async function clearStoredNotes() {
-      await fetch('/api/profile/notes', { method: 'DELETE', headers: { 'X-Lab-Session': sessionId || 'default' } });
+      await fetch('/api/profile/notes', { method: 'DELETE', headers: { 'X-Lab-Session': sessionId } });
       document.getElementById('xssStoredFeedback').innerHTML = '';
       loadStoredNotes();
     }
 
     // =========================================================================
-    // CUESTIONARIOS FORMATIVOS
+    // CUESTIONARIOS (CON IDENTIFICACIÓN DIFERIDA OBLIGATORIA AL ENVIAR)
     // =========================================================================
     async function loadQuiz(moduleId) {
       const container = document.getElementById(`quizBody-${moduleId}`);
       try {
         const res = await fetch(`/api/ctf/quiz/${moduleId}`);
         const data = await res.json();
-        let html = `<form onsubmit="submitQuiz(event, '${moduleId}')">`;
+        let html = `<form id="quizForm-${moduleId}" onsubmit="handleQuizSubmit(event, '${moduleId}')">`;
         data.questions.forEach((q, idx) => {
-          html += `<div class="quiz-q"><div style="font-weight:600; font-size:13px;">${idx + 1}. ${escapeHtml(q.prompt)}</div>`;
+          html += `<div class="quiz-q"><div style="font-weight:600; margin-bottom:0.4rem;">${idx + 1}. ${escapeHtml(q.prompt)}</div>`;
           q.options.forEach((opt, optIdx) => {
             html += `<label class="quiz-opt"><input type="radio" name="${q.id}" value="${optIdx}" required> <span>${escapeHtml(opt)}</span></label>`;
           });
           html += `</div>`;
         });
-        html += `<button type="submit" class="btn-siu">Validar Respuestas</button></form><div id="quizResult-${moduleId}"></div>`;
+        html += `<button type="submit" class="btn-primary" style="margin-top:0.5rem;">Validar respuestas</button></form><div id="quizResult-${moduleId}" role="status" aria-live="polite"></div>`;
         container.innerHTML = html;
       } catch (_) {
-        container.innerHTML = '<em>Error cargando cuestionario.</em>';
+        container.textContent = 'No se pudo cargar el cuestionario.';
       }
     }
 
-    async function submitQuiz(e, moduleId) {
+    function handleQuizSubmit(e, moduleId) {
       e.preventDefault();
       const form = e.target;
       const answers = {};
       new FormData(form).forEach((val, key) => { answers[key] = val; });
-      const res = await fetch('/api/ctf/quiz/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId || '' },
-        body: JSON.stringify({ moduleId, sessionId, answers })
+
+      requireIdentityThen(async () => {
+        const res = await fetch('/api/ctf/quiz/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId },
+          body: JSON.stringify({ moduleId, sessionId, answers })
+        });
+        const data = await res.json();
+        const out = document.getElementById(`quizResult-${moduleId}`);
+        out.innerHTML = `<div class="notice ${data.passed ? 'notice-safe' : 'notice-warn'}">
+          <strong>Resultado: ${data.score}/${data.total} correctas</strong>
+          ${data.feedback.map(f => `<div style="margin-top:0.4rem;">${f.correct ? '[Correcto]' : '[Revisar]'} ${escapeHtml(f.explanation)}</div>`).join('')}
+        </div>`;
       });
-      const data = await res.json();
-      const out = document.getElementById(`quizResult-${moduleId}`);
-      out.innerHTML = `<div class="alert-box ${data.passed ? 'alert-success' : 'alert-warn'}">
-        <strong>Resultado: ${data.score}/${data.total} correctas</strong>
-        ${data.feedback.map(f => `<div style="margin-top:6px;">${f.correct ? '✅' : '❌'} ${escapeHtml(f.explanation)}</div>`).join('')}
-      </div>`;
     }
 
     // =========================================================================
-    // RANKING EN TIEMPO REAL Y CTF
+    // RANKING Y VALIDACIÓN DE BANDERAS
     // =========================================================================
     async function loadLeaderboard() {
       try {
         const res = await fetch('/api/ctf/leaderboard');
+        if (!res.ok) return;
         const data = await res.json();
         const rows = data.leaderboard || [];
         const podium = document.getElementById('podiumGrid');
-        const medals = ['🥇 1° Puesto', '🥈 2° Puesto', '🥉 3° Puesto'];
+        const labels = ['1er puesto', '2do puesto', '3er puesto'];
         podium.innerHTML = [0, 1, 2].map(i => {
           const r = rows[i];
           return `<div class="podium-card podium-${i + 1}">
-            <div class="podium-rank">${medals[i]}</div>
-            <div class="podium-alias">${r ? escapeHtml(r.alias) : 'Vacante'}</div>
-            <div style="font-size:12px; color:#64748b;">${r ? escapeHtml(r.workstation) : '-'}</div>
-            <div class="podium-pts">${r ? r.points + ' pts · ' + escapeHtml(r.elapsedFormatted || '--:--') : '0 pts'}</div>
+            <div style="font-weight:700; color:var(--text-secondary); font-size:var(--text-sm);">${labels[i]}</div>
+            <div style="font-size:1.1rem; font-weight:700; margin:0.25rem 0;">${r ? escapeHtml(r.alias) : 'Vacante'}</div>
+            <div style="font-size:var(--text-sm); color:var(--text-secondary);">${r ? escapeHtml(r.workstation) : '-'}</div>
+            <div style="margin-top:0.4rem; font-family:var(--font-mono); font-weight:700; color:var(--safe);">${r ? `${r.points} pts (${escapeHtml(r.elapsedFormatted || '--:--')})` : '0 pts'}</div>
           </div>`;
         }).join('');
 
@@ -1536,33 +2103,10 @@ headers.set("Content-Security-Policy",
             <td>${escapeHtml(r.workstation)}</td>
             <td>${r.solvedCount}</td>
             <td>${(r.passedQuizzes || []).length}</td>
-            <td>${escapeHtml(r.elapsedFormatted || '--:--')} <small style="color:#64748b;">(${escapeHtml(r.lastSolveTime || '')})</small></td>
+            <td>${escapeHtml(r.elapsedFormatted || '--:--')}</td>
             <td><strong>${r.points} pts</strong></td>
-          </tr>`).join('') : '<tr><td colspan="7" style="text-align:center; color:#6b7280;">Aún no hay participantes registrados.</td></tr>';
+          </tr>`).join('') : '<tr><td colspan="7" style="text-align:center; color:var(--text-secondary);">Aún no hay participantes en competencia.</td></tr>';
       } catch (_) {}
-    }
-
-    async function loadChallengesList() {
-      try {
-        const res = await fetch('/api/ctf/challenges');
-        const data = await res.json();
-        maxScore = data.maxPoints;
-        totalChallengesCount = data.totalChallenges;
-        updateCtfBadge();
-        document.getElementById('challengesListArea').innerHTML = `<table class="siu-table">
-          <thead><tr><th>Día</th><th>CWE</th><th>Equipo</th><th>Reto</th><th>Puntos</th><th>Estado</th></tr></thead>
-          <tbody>${data.challenges.map(c => `<tr>
-            <td>Día ${c.dayNumber}</td><td><code>${escapeHtml(c.cwe)}</code></td><td><strong>${escapeHtml(c.team)}</strong></td>
-            <td><strong>${escapeHtml(c.title)}</strong><br><small style="color:#64748b;">${escapeHtml(c.description)}</small></td>
-            <td>${c.points}</td>
-            <td>${capturedFlags.some((_, idx) => false) ? '' : ''}<span id="status-${c.id}">${(window.solvedChallengeIds || []).includes(c.id) ? '✅ Resuelto' : '⏳ Pendiente'}</span></td>
-          </tr>`).join('')}</tbody></table>`;
-      } catch (_) {}
-    }
-
-    function toggleProjectorMode() {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-      else document.exitFullscreen().catch(() => {});
     }
 
     async function autoSubmitFlag(flag) {
@@ -1570,9 +2114,11 @@ headers.set("Content-Security-Policy",
       await submitFlagToServer(flag);
     }
 
-    async function submitFlagManual() {
+    function submitFlagManual(e) {
+      e.preventDefault();
       const flag = document.getElementById('flagInput').value.trim();
-      if (flag) await submitFlagToServer(flag);
+      if (!flag) return;
+      requireIdentityThen(() => submitFlagToServer(flag));
     }
 
     async function submitFlagToServer(flag) {
@@ -1580,7 +2126,7 @@ headers.set("Content-Security-Policy",
       try {
         const res = await fetch('/api/ctf/submit', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId || '' },
+          headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId },
           body: JSON.stringify({ flag, sessionId })
         });
         const data = await res.json();
@@ -1591,24 +2137,20 @@ headers.set("Content-Security-Policy",
             localStorage.setItem('unsl_ctf_flags', JSON.stringify(capturedFlags));
             localStorage.setItem('unsl_ctf_points', String(totalPoints));
           }
-          window.solvedChallengeIds = Array.from(new Set([...(window.solvedChallengeIds || []), data.challengeId]));
-          feedback.innerHTML = `<span style="color:#34d399;">✅ ${escapeHtml(data.title)} (+${data.points} pts)</span>`;
-          document.getElementById('flagInput').value = '';
-          updateCtfBadge();
-        } else {
-          feedback.innerHTML = `<span style="color:#f87171;">❌ ${escapeHtml(data.message)}</span>`;
+          if (feedback) feedback.innerHTML = `<div class="notice notice-safe">${escapeHtml(data.title)} (+${data.points} pts)</div>`;
+          const inp = document.getElementById('flagInput');
+          if (inp) inp.value = '';
+          if (activeModule === 'ranking') loadLeaderboard();
+        } else if (feedback) {
+          feedback.innerHTML = `<div class="notice notice-vuln">${escapeHtml(data.message)}</div>`;
         }
       } catch (err) {
-        feedback.innerHTML = `<span style="color:#f87171;">Error validando bandera.</span>`;
+        if (feedback) feedback.innerHTML = `<div class="notice notice-vuln">Error validando bandera.</div>`;
       }
     }
 
-    function updateCtfBadge() {
-      document.getElementById('ctfScoreBadge').textContent = `CTF: ${totalPoints} / ${maxScore} pts (${capturedFlags.length}/${totalChallengesCount})`;
-    }
-
     // =========================================================================
-    // MANUAL Y PANEL DOCENTE
+    // DOCENTE Y AYUDA
     // =========================================================================
     async function unlockAyudaManual(e) {
       e.preventDefault();
@@ -1620,10 +2162,10 @@ headers.set("Content-Security-Policy",
       });
       if (res.ok) {
         sessionStorage.setItem('unsl_ayuda_unlocked', 'true');
-        document.getElementById('ayudaLockGate').style.display = 'none';
-        document.getElementById('ayudaManualContent').style.display = 'block';
+        document.getElementById('ayudaLockGate').hidden = true;
+        document.getElementById('ayudaManualContent').hidden = false;
       } else {
-        document.getElementById('ayudaPasswordError').textContent = 'Clave incorrecta. [AUTH_FAILED]';
+        document.getElementById('ayudaPasswordError').textContent = 'Clave incorrecta.';
       }
     }
 
@@ -1646,8 +2188,8 @@ headers.set("Content-Security-Policy",
     }
 
     function showDocenteControls(state) {
-      document.getElementById('docenteAuthBox').style.display = 'none';
-      document.getElementById('docenteControlsBox').style.display = 'block';
+      document.getElementById('docenteAuthBox').hidden = true;
+      document.getElementById('docenteControlsBox').hidden = false;
       document.getElementById('docentePhaseSelect').value = state.activePhase;
       document.getElementById('docenteDemoToggle').checked = Boolean(state.demoModeEnabled);
       document.getElementById('docenteCtfToggle').checked = Boolean(state.ctfUnlocked);
@@ -1664,22 +2206,31 @@ headers.set("Content-Security-Policy",
       });
       if (res.ok) {
         classroomState = await res.json();
-        document.getElementById('phaseBadge').textContent = classroomState.phaseLabel;
-        renderQuickPayloads();
+        document.getElementById('phaseLabel').textContent = classroomState.phaseLabel;
+        renderDemoButtons();
         applyPhaseLocks();
-        document.getElementById('docenteFeedback').innerHTML = `<span style="color:#059669;">✅ Estado actualizado: ${escapeHtml(classroomState.phaseLabel)}</span>`;
+        document.getElementById('docenteFeedback').innerHTML = `<div class="notice notice-safe">Estado actualizado: ${escapeHtml(classroomState.phaseLabel)}</div>`;
       }
     }
 
     async function resetClassLeaderboard() {
-      if (!confirm('¿Reiniciar todos los puntajes del Ranking CTF para iniciar la competencia?')) return;
+      if (!confirm('¿Reiniciar los puntajes del Ranking CTF para iniciar una nueva ronda?')) return;
       const res = await fetch('/api/docente/reset-leaderboard', {
         method: 'POST',
         headers: { 'X-Docente-Password': docentePassword }
       });
       if (res.ok) {
-        document.getElementById('docenteFeedback').innerHTML = '<span style="color:#059669;">✅ Ranking reiniciado.</span>';
-        loadLeaderboard();
+        const data = await res.json();
+        if (data.state && data.state.resetEpoch) {
+          knownResetEpoch = Number(data.state.resetEpoch);
+          localStorage.setItem('unsl_reset_epoch', String(knownResetEpoch));
+          capturedFlags = [];
+          totalPoints = 0;
+          localStorage.removeItem('unsl_ctf_flags');
+          localStorage.removeItem('unsl_ctf_points');
+        }
+        document.getElementById('docenteFeedback').innerHTML = '<div class="notice notice-safe">Ranking reiniciado correctamente.</div>';
+        if (activeModule === 'ranking') loadLeaderboard();
       }
     }
 
@@ -1691,9 +2242,9 @@ headers.set("Content-Security-Policy",
       const content = [
         'REPORTE DE EVIDENCIA - TALLER SEGURIDAD WEB UNSL',
         `Fecha: ${new Date().toLocaleString()}`,
-        `Participante: ${studentAlias || 'No registrado'} (${studentPc})`,
-        `Puntaje CTF: ${totalPoints} / ${maxScore} pts`,
-        `Banderas Capturadas (${capturedFlags.length}):`,
+        `Participante: ${hasCustomAlias ? studentAlias : 'No registrado'} (${studentPc})`,
+        `Puntaje CTF local: ${totalPoints} pts`,
+        `Banderas capturadas (${capturedFlags.length}):`,
         ...capturedFlags.map(f => ` - ${f}`)
       ].join('\n');
       const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -1703,34 +2254,27 @@ headers.set("Content-Security-Policy",
       a.click();
     }
 
-    function resetProgress() {
-      capturedFlags = [];
-      totalPoints = 0;
-      localStorage.removeItem('unsl_ctf_flags');
-      localStorage.removeItem('unsl_ctf_points');
-      updateCtfBadge();
-      updateTelemetry('REINICIO LOCAL', 'Progreso local reiniciado.');
-    }
-
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    // =========================================================================
     // INICIALIZACIÓN
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      updateStudentBadge();
-      updateCtfBadge();
+      setupDialogFallback();
+      updateIdentityButton();
       loadPublicFiles();
       loadQuiz('m1');
       loadQuiz('m2');
       loadQuiz('m3');
-      selectStoryStep(1, true);
       syncClassroomState();
-      if (!sessionId || !studentAlias) openRegisterModal();
+      syncParticipantFromServer();
+
       if (sessionStorage.getItem('unsl_ayuda_unlocked') === 'true') {
-        document.getElementById('ayudaLockGate').style.display = 'none';
-        document.getElementById('ayudaManualContent').style.display = 'block';
+        document.getElementById('ayudaLockGate').hidden = true;
+        document.getElementById('ayudaManualContent').hidden = false;
       }
       if (docentePassword) {
         fetch('/api/docente/auth', {
@@ -1741,7 +2285,7 @@ headers.set("Content-Security-Policy",
       }
       setInterval(() => {
         syncClassroomState();
-        if (document.getElementById('tab-ranking').classList.contains('active')) loadLeaderboard();
+        if (activeModule === 'ranking' && classroomState.ctfUnlocked) loadLeaderboard();
       }, 6000);
     });
   </script>

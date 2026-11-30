@@ -27,10 +27,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int MAX_TRACKED_IPS = 1000;
 
     private final int maxRequestsPerMinute;
+    private final boolean trustProxy;
     private final Map<String, WindowCounter> counters = new ConcurrentHashMap<>();
 
-    public RateLimitFilter(@Value("${app.ratelimit.requests-per-minute:90}") int maxRequestsPerMinute) {
+    public RateLimitFilter(
+            @Value("${app.ratelimit.requests-per-minute:90}") int maxRequestsPerMinute,
+            @Value("${app.ratelimit.trust-proxy:false}") boolean trustProxy) {
         this.maxRequestsPerMinute = Math.max(10, maxRequestsPerMinute);
+        this.trustProxy = trustProxy;
     }
 
     @Override
@@ -42,6 +46,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         // Excluir endpoints de lectura frecuente de estado y ranking en vivo
         return path.equals("/api/ctf/leaderboard")
                 || path.equals("/api/ctf/status")
+                || path.equals("/api/ctf/me")
                 || path.equals("/api/classroom/state");
     }
 
@@ -85,9 +90,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+        if (trustProxy) {
+            String forwarded = request.getHeader("X-Forwarded-For");
+            if (forwarded != null && !forwarded.isBlank()) {
+                return forwarded.split(",")[0].trim();
+            }
         }
         return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
     }

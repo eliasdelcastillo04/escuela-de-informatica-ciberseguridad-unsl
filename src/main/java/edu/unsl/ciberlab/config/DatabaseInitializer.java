@@ -1,5 +1,8 @@
 package edu.unsl.ciberlab.config;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -7,13 +10,11 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import javax.sql.DataSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 
 /**
@@ -31,6 +32,7 @@ public class DatabaseInitializer implements CommandLineRunner {
 
     private final JdbcTemplate jdbcTemplate;
     private final String datasourceUrl;
+    private volatile HikariDataSource readOnlyDataSource;
 
     @Value("${app.storage.base-dir:/app/storage}")
     private String storageBaseDir;
@@ -49,13 +51,21 @@ public class DatabaseInitializer implements CommandLineRunner {
     }
 
     /**
-     * Obtiene una conexión JDBC con privilegios exclusivos de lectura (SELECT)
+     * Obtiene una conexión JDBC desde el pool dedicado de solo lectura (SELECT)
      * sobre las tablas del taller SQLi, impidiendo DROP/DELETE/UPDATE/SHUTDOWN.
      */
     public Connection getReadOnlyConnection() throws SQLException {
-        // Omitir parámetros de configuración global (;DB_CLOSE_DELAY=...) que requieren privilegios ADMIN en H2
-        String roUrl = datasourceUrl.split(";")[0];
-        return DriverManager.getConnection(roUrl, RO_DB_USER, RO_DB_PASS);
+        if (readOnlyDataSource == null) {
+            throw new SQLException("El pool de solo lectura aún no está inicializado.");
+        }
+        return readOnlyDataSource.getConnection();
+    }
+
+    @PreDestroy
+    public void closeReadOnlyPool() {
+        if (readOnlyDataSource != null && !readOnlyDataSource.isClosed()) {
+            readOnlyDataSource.close();
+        }
     }
 
     private void initializeDatabase() {
@@ -117,8 +127,26 @@ public class DatabaseInitializer implements CommandLineRunner {
         jdbcTemplate.execute("GRANT SELECT ON users TO " + RO_DB_USER);
         jdbcTemplate.execute("GRANT SELECT ON audit_secrets TO " + RO_DB_USER);
 
+        initReadOnlyPool();
+
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users", Integer.class);
-        log.info("[Purple Team] BD inicializada: {} usuarios, 3 registros en audit_secrets, usuario RO listo.", count);
+        log.info("[Purple Team] BD inicializada: {} usuarios, 3 registros en audit_secrets, pool RO listo.", count);
+    }
+
+    private void initReadOnlyPool() {
+        closeReadOnlyPool();
+        // Omitir parámetros de configuración global (;DB_CLOSE_DELAY=...) que requieren privilegios ADMIN en H2
+        String roUrl = datasourceUrl.split(";")[0];
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(roUrl);
+        config.setUsername(RO_DB_USER);
+        config.setPassword(RO_DB_PASS);
+        config.setPoolName("CIBERLAB_RO_POOL");
+        config.setMaximumPoolSize(15);
+        config.setMinimumIdle(2);
+        config.setConnectionTimeout(3000);
+        config.setReadOnly(true);
+        this.readOnlyDataSource = new HikariDataSource(config);
     }
 
     private void ensureStorageDirectories() {

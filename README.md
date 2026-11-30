@@ -36,11 +36,12 @@ El entorno está diseñado para funcionar de forma **100% offline** en la Sala d
 | Rol / Sistema | Usuario | Contraseña | Descripción / Uso |
 | :--- | :--- | :--- | :--- |
 | **Panel Docente** | — | `unsl-docente-2026` | Control de fases, desbloqueo de CTF, modo demo y exportación CSV. Configurable con `DOCENTE_PASSWORD`. |
-| **Tutor / Ayuda** | — | `unsl-tutor-2026` | Acceso a pistas pedagógicas y remediaciones seguras. Configurable con `HELP_PASSWORD`. |
-| **Admin SIU Guaraní** | `admin` | `AdminSecret2026!` | Cuenta de superadministrador en la base de datos `users`. |
-| **Docente SIU** | `mperez` | `ProfeSecure#2026` | Cuenta con rol `PROFESSOR`. |
-| **Estudiante SIU** | `agomez` | `AlumnoPass123` | Cuenta estándar de alumno (`STUDENT`). |
-| **Estudiante SIU** | `jmartinez` | `clave456` | Cuenta estándar de alumno (`STUDENT`). |
+| **Manual de Ayuda** | — | `socosoco` | Acceso a soluciones de referencia dentro de "Docente y ayuda". Configurable con `HELP_PASSWORD`. |
+| **Admin SIU Guaraní** | `admin_sec` | `Admin2026!Sec#Key` | Cuenta de superadministrador (`ADMIN`) en la tabla `users`. |
+| **Docente SIU** | `mrodriguez` | `Mrod@UNSL99` | Cuenta con rol `PROFESSOR`. |
+| **Estudiante SIU** | `agomez` | `GomezPass#2026` | Cuenta estándar de alumno (`STUDENT`). |
+| **Investigador SIU** | `clopez` | `LopezSecret77` | Cuenta con rol `RESEARCHER`. |
+| **Auditor Interno** | `auditor_interno` | `Aud1t0r_SecOps!` | Cuenta con rol `AUDITOR`. |
 
 ---
 
@@ -99,13 +100,13 @@ Para la jornada final de competencia, los estudiantes acceden a una interfaz tem
   - **Lluvia Matrix**: Efecto de cascada digital con caracteres alfanuméricos y katakana.
   - **Pantalla CRT**: Scanlines de monitor fosfórico verde/ámbar con control de intensidad.
 - **Cadena de Retos Progresiva (`/api/ctf/chain`)**:
-  - Los retos no son aleatorios; cada flag descubierta desbloquea automáticamente la **pista pedagógica** necesaria para abordar el siguiente eslabón:
-    1. `FLAG_TRAVERSAL_DOCS` ➔ Desbloquea coordenadas del módulo de autenticación.
-    2. `FLAG_SQLI_AUTH` ➔ Desbloquea estructura del buscador del directorio.
-    3. `FLAG_UNION_EXTRACT` ➔ Desbloquea endpoint de inferencia booleana.
-    4. `FLAG_BLIND_INFER` ➔ Desbloquea vector del módulo de perfil.
-    5. `FLAG_XSS_STORED` ➔ Desbloquea ruta del respaldo cifrado del servidor.
-    6. `FLAG_DAY3_AUDIT` ➔ Conclusión y finalización de la auditoría.
+  - Los retos son secuenciales y guiados; las pistas se revelan de manera progresiva (concepto ➔ estructura ➔ comando `curl` de referencia) y cada flag descubierta desbloquea la pista del siguiente eslabón:
+    1. `m1-red` (`CWE-22`): Lectura de `storage/confidential/flag.txt`.
+    2. `ctf-backup` (`CWE-22`): Lectura del respaldo interno `storage/confidential/ctf_day3_audit.txt`.
+    3. `m2-red` (`CWE-89`): Auth Bypass booleano en `/api/users/login` o `/api/users/search`.
+    4. `ctf-schema` (`CWE-89`): Cazador de esquemas (`UNION SELECT` sobre `audit_secrets`).
+    5. `m3-red` (`CWE-79`): Inyección XSS reflejada en `/api/profile/greet`.
+    6. `m1-blue` (`BLUE`): Validación de contención canónica (`mode=safe` devolviendo HTTP `403`).
 - **Ranking Ponderado por Puntaje y Tiempo**:
   - El marcador clasifica a los participantes por **Puntos Totales (descendente)** y desempatando por **Menor Tiempo Total de Resolución**.
   - Registro de inicio automático en la primera consulta y cronómetro en vivo en la barra superior.
@@ -169,7 +170,7 @@ cd escuela-de-informatica-ciberseguridad-unsl
 
 # 2. Configurar contraseñas administrativas (opcional)
 export DOCENTE_PASSWORD="unsl-docente-2026"
-export HELP_PASSWORD="unsl-tutor-2026"
+export HELP_PASSWORD="socosoco"
 
 # 3. Compilar y empaquetar
 ./mvnw clean package -DskipTests
@@ -203,26 +204,30 @@ El servidor quedará accesible en:
 ## 🗺️ Mapa de Endpoints de la API
 
 ### Módulos Didácticos
-- `GET /api/files/download?filename=...` — Descarga de constancias (Vulnerable a Path Traversal en modo `vulnerable`).
-- `POST /api/files/mode?mode=safe|vulnerable` — Alterna el modo de defensa del validador de archivos.
-- `POST /api/users/login` — Autenticación en SIU Guaraní (Vulnerable a SQLi Auth Bypass).
-- `GET /api/users/search?username=...` — Buscador de alumnos (Vulnerable a `UNION SELECT`).
-- `GET /api/users/check?username=...` — Verificador de existencia (Vector para Blind SQLi booleana).
-- `GET /api/profile/greet?name=...` — Saludo dinámico (Vulnerable a Reflected XSS).
-- `GET /api/profile/notes` — Listado de notas del alumno (Vulnerable a Stored XSS).
-- `POST /api/profile/notes` — Guardar nueva nota (Persistencia aislada por sesión).
+- `GET /api/files/list` — Lista los documentos públicos disponibles en `storage/public/`.
+- `GET /api/files/download?filename=...&mode=vuln|safe` — Descarga de constancias (Vulnerable a Path Traversal en `vuln` vs `Path.normalize()` + `startsWith()` en `safe`).
+- `POST /api/users/login` — Autenticación SIU Guaraní (Vulnerable a SQLi Auth Bypass en `vuln` vs `PreparedStatement` en `safe`).
+- `GET /api/users/search?username=...&mode=vuln|safe` — Buscador del directorio académico (Vulnerable a `UNION SELECT` y Auth Bypass en `vuln`).
+- `GET /api/users/check?username=...&mode=vuln|safe` — Verificador booleano silencioso (Vector para Blind SQLi).
+- `GET /api/profile/greet?name=...&mode=vuln|safe` — Saludo HTML dinámico (Reflected XSS en `vuln` vs OWASP `Encode.forHtml()` + `CSP` en `safe`).
+- `GET /api/profile/notes` — Listado de observaciones del alumno aisladas por `X-Lab-Session`.
+- `POST /api/profile/notes` — Guardar nueva observación (Stored XSS aislado por sesión).
+- `DELETE /api/profile/notes` — Limpiar observaciones de la sesión actual.
 
 ### CTF & Docente
-- `GET /api/classroom/state` — Estado actual del aula (jornada activa, modo demo, estado de bloqueo de la CTF).
+- `GET /api/classroom/state` — Estado actual del aula (jornada activa, modo demo, bloqueo CTF y `resetEpoch`).
 - `GET /api/ctf/status` — Resumen de desafíos, módulos y puntaje total del laboratorio.
-- `GET /api/ctf/chain` — Pista actual y progreso en la cadena de 6 pasos.
-- `POST /api/ctf/submit` — Envío y validación de flags.
-- `GET /api/ctf/leaderboard` — Tabla de posiciones en tiempo real ordenada por puntos y tiempo.
-- `POST /api/ctf/quiz` — Envío de respuestas a cuestionarios formativos.
-- `POST /api/docente/phase` — Cambio de fase pedagógica (`DIA_1`, `DIA_2`, `DIA_3_CTF`, `LIBRE`).
-- `POST /api/docente/unlock-ctf` — Desbloqueo oficial de la competencia CTF.
-- `GET /api/docente/export-csv` — Descarga de calificaciones y métricas de alumnos.
-- `POST /api/docente/reset-leaderboard` — Puesta a cero del ranking.
+- `GET /api/ctf/me` — Estado sincronizado del participante actual (`sessionId`, alias, puntaje y progreso).
+- `POST /api/ctf/register` — Registro o actualización de alias y puesto del alumno.
+- `GET /api/ctf/chain` — Progreso y pistas graduales en la cadena de 6 pasos.
+- `GET /api/ctf/challenges` — Catálogo completo de retos CTF (protegido hasta liberación docente).
+- `POST /api/ctf/submit` — Envío y validación de banderas `FLAG{...}`.
+- `GET /api/ctf/leaderboard` — Tabla de posiciones en tiempo real ordenada por puntaje y tiempo.
+- `GET /api/ctf/quiz/{moduleId}` y `POST /api/ctf/quiz/submit` — Cuestionarios formativos (`m1`, `m2`, `m3`).
+- `POST /api/docente/auth` — Autenticación del panel docente.
+- `POST /api/docente/phase` — Cambio de fase (`DIA_1`, `DIA_2`, `DIA_3_CTF`, `LIBRE`), `demoMode` y liberación `ctfUnlocked`.
+- `GET /api/docente/export-csv` — Descarga de calificaciones, tiempo de resolución y métricas en CSV.
+- `POST /api/docente/reset-leaderboard` — Puesta a cero del ranking e incremento de `resetEpoch`.
 
 ---
 
@@ -232,7 +237,7 @@ El servidor quedará accesible en:
 escuela-de-informatica-ciberseguridad-unsl/
 ├── Dockerfile                         # Imagen Docker multi-stage optimizada
 ├── docker-compose.yml                 # Despliegue con límites de memoria y reinicio
-├── pom.xml                            # Configuración de dependencias Maven (Spring Boot 3.2.3, H2, OWASP Encoder)
+├── pom.xml                            # Configuración de dependencias Maven (Spring Boot 3.3.5, H2, OWASP Encoder)
 ├── README.md                          # Documentación institucional y técnica
 ├── LAB_MANUAL.md                      # Manual guiado de resolución para estudiantes
 │
@@ -243,27 +248,27 @@ escuela-de-informatica-ciberseguridad-unsl/
 │       └── ctf_day3_audit.txt         # Flag Día 3 (Respaldo de auditoría)
 │
 ├── src/main/java/edu/unsl/ciberlab/
-│   ├── LaboratorioSeguridadApplication.java # Clase principal Spring Boot
+│   ├── CiberlabApplication.java       # Clase principal Spring Boot
 │   ├── config/
-│   │   ├── DatabaseInitializer.java   # Esquema H2, usuario CIBERLAB_RO y datos semilla
+│   │   ├── DatabaseInitializer.java   # Esquema H2, pool dedicado CIBERLAB_RO y datos semilla
 │   │   └── RateLimitFilter.java       # Filtro Token Bucket de protección contra saturación
 │   ├── controller/
 │   │   ├── CtfController.java         # API CTF, cadena de pistas y ranking cronometrado
 │   │   ├── DocenteController.java     # API del Panel Docente y exportación CSV
 │   │   ├── FileController.java        # Controlador de Path Traversal y modo seguro
 │   │   ├── ProfileController.java     # Controlador de XSS Reflejado y Almacenado
-│   │   └── UserController.java        # Controlador de SQL Injection (Auth, UNION, Blind)
+│   │   └── UserController.java        # Controlador de SQL Injection (Login, Search, Blind)
 │   └── service/
 │       └── ClassroomStateService.java # Estado en memoria de fases, ranking y participantes
 │
 ├── src/main/resources/
-│   ├── application.properties         # Configuración de timeouts, datasource y contraseñas
+│   ├── application.properties         # Configuración de timeouts, datasource, proxy y claves
 │   └── static/
-│       ├── index.html                 # Portal principal SIU Guaraní con cuestionarios
+│       ├── index.html                 # Portal principal SIU Guaraní paso a paso
 │       └── ctf.html                   # Terminal Retro Hacker CTF con animaciones ASCII
 │
 └── src/test/java/edu/unsl/ciberlab/
-    └── CiberlabSecurityTests.java     # Suite de 11 tests automatizados de seguridad
+    └── CiberlabSecurityTests.java     # Suite de 15 tests automatizados de seguridad
 ```
 
 ---
@@ -277,18 +282,22 @@ El repositorio cuenta con una suite completa de pruebas unitarias y de integraci
 ./mvnw clean test
 ```
 
-### Casos de Prueba Verificados (`11/11 Passed`):
+### Casos de Prueba Verificados (`15/15 Passed`):
 1. **Path Traversal Vulnerable**: Comprueba la lectura exitosa de `storage/confidential/flag.txt`.
 2. **Path Traversal Seguro**: Verifica que `Path.normalize()` bloquee accesos fuera del directorio base.
 3. **Sandbox Boundary**: Confirma que rutas absolutas del sistema como `/etc/passwd` sean rechazadas incluso en modo vulnerable.
-4. **SQLi Auth Bypass**: Verifica que `' OR '1'='1` autentique con éxito en el endpoint vulnerable.
-5. **H2 Read-Only Guard**: Asegura que sentencias `DROP TABLE` fallen por permisos insuficientes de `CIBERLAB_RO`.
-6. **H2 Console Disabled**: Valida que `/h2-console` devuelva `404 Not Found`.
-7. **Session XSS Isolation**: Comprueba que las notas de una sesión no sean visibles para otra.
-8. **Rate Limiting**: Valida que ráfagas intensas sean atenuadas por el filtro.
-9. **Cuestionarios Formativos**: Verifica la corrección automatizada de respuestas conceptuales.
-10. **Cadena CTF Progresiva**: Valida la entrega secuencial de pistas al resolver cada flag.
-11. **Autenticación Docente**: Asegura que los endpoints de control requieran la cabecera `X-Docente-Password`.
+4. **SQLi Auth Bypass (Search & Login)**: Verifica que `' OR '1'='1` autentique con éxito en `/api/users/search` y en `POST /api/users/login`.
+5. **UNION & Blind SQLi**: Valida extracción sobre `audit_secrets` e inferencia booleana en `/api/users/check`.
+6. **H2 Read-Only Guard**: Asegura que sentencias `DROP TABLE` fallen por permisos insuficientes de `CIBERLAB_RO`.
+7. **PreparedStatement Defense**: Confirma neutralización de inyección SQL y protección de PII en modo seguro.
+8. **XSS Reflejado vs Encode.forHtml + CSP**: Verifica ejecución en `vuln` y codificación estricta con CSP en `safe`.
+9. **Session XSS Isolation**: Comprueba que las notas de una sesión no sean visibles para otra.
+10. **H2 Console Disabled & Docente Auth**: Valida `404` en `/h2-console` y exigencia de clave docente.
+11. **Rate Limiting Anti-Spoofing**: Confirma que `X-Forwarded-For` sea ignorado cuando `trust-proxy=false`.
+12. **Cuestionarios Formativos**: Verifica la corrección automatizada de respuestas conceptuales.
+13. **Cadena CTF Progresiva sin Spoilers**: Valida la entrega secuencial de pistas ocultando el `curl` resuelto fuera de pistas.
+14. **Sincronización Participante (`/api/ctf/me`)**: Comprueba estado persistente y alias confirmado.
+15. **Reset Epoch & Exportación CSV Docente**: Verifica incremento de `resetEpoch` al reiniciar y columnas de tiempo en CSV.
 
 ---
 
