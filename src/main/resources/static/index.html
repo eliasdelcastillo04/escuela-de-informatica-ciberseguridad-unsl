@@ -789,6 +789,14 @@
       color: #4ade80;
     }
 
+    .manual-box .mode-option[aria-pressed="false"] {
+      color: #cbd5e1;
+    }
+
+    .manual-box .mode-option[aria-pressed="false"]:hover {
+      color: #ffffff;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         transition-duration: 0.01ms !important;
@@ -1295,7 +1303,7 @@ headers.set("Content-Security-Policy",
         <h2 style="margin:0 0 0.5rem; font-size:1.05rem;">Control docente de sala</h2>
         <div id="docenteAuthBox">
           <p style="margin:0 0 0.75rem; font-size:var(--text-sm); color:var(--text-secondary);">
-            Ingresa la clave docente para habilitar jornadas, activar el modo demostración o liberar la CTF del Día 3.
+            Ingresa la clave docente para habilitar jornadas o activar el modo demostración en clase.
           </p>
           <form style="display:flex; gap:0.5rem; flex-wrap:wrap;" onsubmit="authDocente(event)">
             <label for="docentePwdInput" class="field-label" style="position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;">Clave docente</label>
