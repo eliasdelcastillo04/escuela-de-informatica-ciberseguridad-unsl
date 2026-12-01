@@ -29,21 +29,6 @@ El entorno está diseñado para funcionar de forma **100% offline** en la Sala d
 - **Control Pedagógico Docente**: Bloqueo/desbloqueo de módulos por jornada, bloqueo estricto de la CTF hasta su liberación oficial, modo demostración en vivo y exportación de calificaciones en CSV.
 - **100% Offline & Autocontenido**: Base de datos en memoria H2 pre-poblada, sin dependencias externas de CDNs o APIs de terceros en tiempo de ejecución.
 
----
-
-## 🔑 Credenciales y Accesos por Defecto
-
-| Rol / Sistema | Usuario | Contraseña | Descripción / Uso |
-| :--- | :--- | :--- | :--- |
-| **Panel Docente** | — | `unsl-docente-2026` | Control de fases, desbloqueo de CTF, modo demo y exportación CSV. Configurable con `DOCENTE_PASSWORD`. |
-| **Manual de Ayuda** | — | `socosoco` | Acceso a soluciones de referencia dentro de "Docente y ayuda". Configurable con `HELP_PASSWORD`. |
-| **Admin SIU Guaraní** | `admin_sec` | `Admin2026!Sec#Key` | Cuenta de superadministrador (`ADMIN`) en la tabla `users`. |
-| **Docente SIU** | `mrodriguez` | `Mrod@UNSL99` | Cuenta con rol `PROFESSOR`. |
-| **Estudiante SIU** | `agomez` | `GomezPass#2026` | Cuenta estándar de alumno (`STUDENT`). |
-| **Investigador SIU** | `clopez` | `LopezSecret77` | Cuenta con rol `RESEARCHER`. |
-| **Auditor Interno** | `auditor_interno` | `Aud1t0r_SecOps!` | Cuenta con rol `AUDITOR`. |
-
----
 
 ## 📅 Estructura del Taller (3 Jornadas)
 
