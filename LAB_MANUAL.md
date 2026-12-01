@@ -89,7 +89,17 @@ En `FileController.java` (modo vulnerable), el servidor concatena `filename` sob
    - **Flag Red Team**: `FLAG{UNSL_PURPLE_TEAM_PATH_TRAVERSAL_MASTERED_2026}`.
 3. *(Aislamiento del laboratorio)*: El sandbox confina las lecturas a `storage/` (máximo 64 KB), por lo que rutas absolutas del sistema como `/etc/passwd` son bloqueadas incluso en `mode=vuln`.
 
+
 ### Fase Blue Team — Contención (`FileController.java`)
+  - `src/main/java/edu/unsl/ciberlab/controller/FileController.java` (CWE-22: Path Traversal)
+
+Busque las siguientes lineas 
+```java
+Path publicRoot = storageRoot.resolve("public");
+Path target = publicRoot.resolve(filename).normalize();
+// "../confidential/flag.txt" escapa de public/
+```
+
 Aplicar normalización canónica con `java.nio.file.Path` y verificar prefijo estricto:
 ```java
 Path baseDir = getStorageRoot().resolve("public").toAbsolutePath().normalize();
