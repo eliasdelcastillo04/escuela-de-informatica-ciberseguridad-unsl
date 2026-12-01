@@ -10,32 +10,42 @@ El laboratorio sigue una metodología **Purple Team**:
 
 ## 00 // Puesta en marcha del entorno
 
-### Opción A: Docker Compose (recomendada)
-Requiere **Docker Engine** y **Docker Compose v2** (sin instalar JDK ni Maven en tu máquina):
+### Opción A: Docker Compose en tu máquina (recomendada)
+Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás instalar JDK ni Maven en tu computadora):
 
-- **Ejecución estándar (portal listo para usar)**:
-  ```bash
-  # (Opcional) Configurar claves de docente y ayuda
-  export DOCENTE_PASSWORD="unsl-docente-2026"
-  export HELP_PASSWORD="socosoco"
+1. **Clonar el repositorio**:
+   ```bash
+   git clone https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl.git
+   cd escuela-de-informatica-ciberseguridad-unsl
+   ```
 
-  # Construir y levantar en segundo plano
-  docker compose up --build -d
+2. **Modificar el código y probar en vivo (modo desarrollo)**:
+   Monta tu carpeta local dentro del contenedor con recarga automática (`spring-boot-devtools`):
+   ```bash
+   # Levantar el servidor en modo dev (puerto 8080)
+   docker compose --profile dev up
+   ```
+   - Abrí `http://localhost:8080` en tu navegador.
+   - Al guardar cambios en `src/` (`FileController.java`, `UserController.java`, `ProfileController.java`), la aplicación se recarga automáticamente.
+   - Para validar tus cambios con la suite de pruebas (en otra terminal):
+     ```bash
+     docker compose --profile dev exec ciberlab-dev mvn test
+     ```
 
-  # Ver logs / detener
-  docker compose logs -f
-  docker compose down
-  ```
+3. **Desplegar el contenedor compilado con tus cambios**:
+   ```bash
+   # (Opcional) Configurar claves de docente y ayuda
+   export DOCENTE_PASSWORD="unsl-docente-2026"
+   export HELP_PASSWORD="socosoco"
 
-- **Modo desarrollo local con Docker (para editar código Java y correr tests)**:
-  Monta el código local con recarga automática (`spring-boot-devtools`) y caché de Maven:
-  ```bash
-  # Levantar el servidor en modo dev (puerto 8080)
-  docker compose --profile dev up
+   # Detener modo dev (si estaba corriendo), recompilar el JAR y levantar en segundo plano
+   docker compose --profile dev down
+   docker compose up --build -d
 
-  # En otra terminal, ejecutar la suite de tests dentro del contenedor
-  docker compose --profile dev exec ciberlab-dev mvn test
-  ```
+   # Ver logs en tiempo real / detener
+   docker compose logs -f
+   docker compose down
+   ```
 
 ### Opción B: Ejecución nativa o GitHub Codespaces
 - **Nativo (JDK 17+)**:
