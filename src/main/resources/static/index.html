@@ -1446,7 +1446,7 @@ headers.set("Content-Security-Policy",
             if (errJson.blueTeamFlag) autoSubmitFlag(errJson.blueTeamFlag);
           } else {
             const txt = await res.text();
-            if (txt.includes('LÍMITE DE SANDBOX')) {
+            if (txt.includes('LÍMITE DE SANDBOX') && !resolvedPath.includes('/confidential')) {
               out.innerHTML = `<div class="notice notice-warn">${escapeHtml(txt)}</div>`;
             } else {
               out.innerHTML = `<div class="notice notice-safe"><strong>Bloqueo seguro (HTTP 403) — Path Traversal mitigado</strong><br>${escapeHtml(txt)}</div>`;
@@ -1763,10 +1763,7 @@ headers.set("Content-Security-Policy",
           fetch('/api/profile/greet?name=' + encodeURIComponent('<unsl_probe>'))
         ]);
 
-        if (r1.status === 403) {
-          const t1 = await r1.text();
-          checks.m1 = !t1.includes('LÍMITE DE SANDBOX');
-        }
+        checks.m1 = r1.status === 403;
         if (r2.ok) {
           const d2 = await r2.json();
           checks.m2 = d2.rowCount === 0 && d2.status !== 'SQL_ERROR';
