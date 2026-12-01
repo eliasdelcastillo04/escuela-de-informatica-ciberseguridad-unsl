@@ -22,8 +22,11 @@ Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás inst
 2. **Modificar el código y probar en vivo (modo desarrollo)**:
    Monta tu carpeta local dentro del contenedor con recarga automática (`spring-boot-devtools`):
    ```bash
-   # Levantar el servidor en modo dev (puerto 8080)
-   docker compose --profile dev up
+   # Asegurate de detener el contenedor estándar si estaba corriendo
+   docker compose down
+
+   # Levantar solo el servidor en modo dev (puerto 8080)
+   docker compose --profile dev up ciberlab-dev
    ```
    - Abrí `http://localhost:8080` en tu navegador.
    - Al guardar cambios en `src/` (`FileController.java`, `UserController.java`, `ProfileController.java`), la aplicación se recarga automáticamente.
