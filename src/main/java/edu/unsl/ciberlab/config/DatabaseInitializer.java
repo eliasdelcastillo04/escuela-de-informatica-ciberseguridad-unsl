@@ -105,8 +105,7 @@ public class DatabaseInitializer implements CommandLineRunner {
         jdbcTemplate.update("""
             INSERT INTO audit_secrets (code_name, secret_value, classification) VALUES
             ('DB_BACKUP_TOKEN', 'BKP-UNSL-2026-9941', 'INTERNAL'),
-            ('SQLI_UNION_CHALLENGE', 'FLAG{UNSL_SQLI_UNION_EXTRACTION_2026}', 'CONFIDENTIAL'),
-            ('CTF_DAY3_DB_KEY', 'FLAG{UNSL_CTF_DAY3_SCHEMA_HUNTER_2026}', 'TOP_SECRET')
+            ('SQLI_UNION_CHALLENGE', 'FLAG{UNSL_SQLI_UNION_EXTRACTION_2026}', 'CONFIDENTIAL')
         """);
 
         // Tabla para XSS Almacenado persistente en servidor, aislado por session_id del alumno
@@ -195,16 +194,6 @@ public class DatabaseInitializer implements CommandLineRunner {
                     FLAG{UNSL_PURPLE_TEAM_PATH_TRAVERSAL_MASTERED_2026}
                     [CONFIDENCIAL] Acceso no autorizado a registros sensibles de la Universidad.
                     CWE-22 explotado con éxito. Remediación requerida en FileController.java.
-                    """);
-            }
-
-            Path ctfBackup = confidentialDir.resolve("ctf_day3_audit.txt");
-            if (!Files.exists(ctfBackup)) {
-                Files.writeString(ctfBackup, """
-                    [RESPALDO INTERNO - DÍA 3 CTF]
-                    Nodo: sala8-pc11.unsl.edu.ar
-                    Evidencia de auditoría: FLAG{UNSL_CTF_DAY3_HIDDEN_BACKUP_2026}
-                    Nota: Verificar que Path.normalize() + startsWith() bloquee este acceso.
                     """);
             }
 

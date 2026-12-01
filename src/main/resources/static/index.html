@@ -827,10 +827,7 @@
       </div>
 
       <div class="topbar-actions">
-        <span id="phaseLabel" class="phase-status">Modo libre</span>
-        <button type="button" id="studentIdentityBtn" class="btn-ghost" onclick="openIdentityDialog()">Identificarse</button>
         <button type="button" class="btn-ghost" onclick="document.getElementById('scheduleDialog').showModal()">Cronograma</button>
-        <button type="button" class="btn-ghost" onclick="document.getElementById('docenteDialog').showModal()">Docente y ayuda</button>
       </div>
     </div>
 
@@ -1230,41 +1227,11 @@ headers.set("Content-Security-Policy",
   </main>
 
   <!-- ================================================================
-       DIÁLOGOS NATIVOS (<dialog>)
+       DIÁLOGO DE CRONOGRAMA
        ================================================================ -->
-
-  <!-- 1. IDENTIFICACIÓN DE ALUMNO -->
-  <dialog id="identityDialog" closedby="any" aria-labelledby="identityDialogTitle">
-    <div class="dialog-header">
-      <h1 id="identityDialogTitle" class="dialog-title">Identificación en el taller</h1>
-      <button type="button" class="btn-ghost" onclick="this.closest('dialog').close()" aria-label="Cerrar">Cerrar</button>
-    </div>
-    <div class="dialog-body">
-      <p style="margin:0 0 1.15rem; color:var(--text-secondary);">
-        Registra tu nombre y número de computadora para guardar tus cuestionarios y figurar en el Ranking CTF de la sala.
-      </p>
-      <form class="form-stack" onsubmit="submitRegistration(event)">
-        <div class="field">
-          <label for="regAlias" class="field-label">Nombre o alias</label>
-          <input id="regAlias" name="alias" type="text" class="form-control" required maxlength="30"
-                 placeholder="Ej: Ana Gomez" autocomplete="name" autofocus>
-        </div>
-        <div class="field">
-          <label for="regWorkstation" class="field-label">PC o puesto (opcional)</label>
-          <input id="regWorkstation" name="workstation" type="text" class="form-control" maxlength="20"
-                 placeholder="Ej: Sala8-PC11" autocomplete="off">
-        </div>
-        <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
-          <button type="submit" class="btn-primary">Guardar identificación</button>
-        </div>
-      </form>
-    </div>
-  </dialog>
-
-  <!-- 2. CRONOGRAMA -->
   <dialog id="scheduleDialog" class="dialog-wide" closedby="any" aria-labelledby="scheduleDialogTitle">
     <div class="dialog-header">
-      <h1 id="scheduleDialogTitle" class="dialog-title">Cronograma del taller UNSL (9 horas)</h1>
+      <h1 id="scheduleDialogTitle" class="dialog-title">Cronograma del taller UNSL</h1>
       <button type="button" class="btn-ghost" onclick="this.closest('dialog').close()" aria-label="Cerrar">Cerrar</button>
     </div>
     <div class="dialog-body">
@@ -1282,105 +1249,20 @@ headers.set("Content-Security-Policy",
               <td><strong>Día 2</strong></td><td>3 horas</td><td>UNION/Blind SQLi (CWE-89) y XSS (CWE-79)</td>
               <td>Extracción de tabla secundaria, inferencia booleana, XSS reflejado/almacenado, OWASP Encoder y CSP.</td>
             </tr>
-            <tr>
-              <td><strong>Día 3</strong></td><td>3 horas</td><td>Competencia CTF y puesta en común</td>
-              <td>Cadena guiada en Terminal CTF ASCII y ranking cronometrado en tiempo real.</td>
-            </tr>
           </tbody>
         </table>
       </div>
     </div>
   </dialog>
 
-  <!-- 3. PANEL DOCENTE Y MANUAL DE AYUDA -->
-  <dialog id="docenteDialog" class="dialog-wide" closedby="any" aria-labelledby="docenteDialogTitle">
-    <div class="dialog-header">
-      <h1 id="docenteDialogTitle" class="dialog-title">Control docente y ayuda</h1>
-      <button type="button" class="btn-ghost" onclick="this.closest('dialog').close()" aria-label="Cerrar">Cerrar</button>
-    </div>
-    <div class="dialog-body" style="display:flex; flex-direction:column; gap:1.5rem;">
-      <section>
-        <h2 style="margin:0 0 0.5rem; font-size:1.05rem;">Control docente de sala</h2>
-        <div id="docenteAuthBox">
-          <p style="margin:0 0 0.75rem; font-size:var(--text-sm); color:var(--text-secondary);">
-            Ingresa la clave docente para habilitar jornadas o activar el modo demostración en clase.
-          </p>
-          <form style="display:flex; gap:0.5rem; flex-wrap:wrap;" onsubmit="authDocente(event)">
-            <label for="docentePwdInput" class="field-label" style="position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;">Clave docente</label>
-            <input id="docentePwdInput" type="password" class="form-control" style="flex:1; min-width:200px;" placeholder="Clave docente..." autocomplete="off">
-            <button type="submit" class="btn-primary">Ingresar</button>
-          </form>
-          <div id="docenteAuthError" style="color:var(--vuln); font-size:var(--text-sm); margin-top:0.4rem;"></div>
-        </div>
-
-        <div id="docenteControlsBox" hidden>
-          <div class="form-stack" style="max-width:100%;">
-            <div class="field">
-              <label for="docentePhaseSelect" class="field-label">Jornada habilitada para alumnos</label>
-              <select id="docentePhaseSelect" class="form-control" onchange="updateDocentePhase()">
-                <option value="DIA_1">Día 1: Path Traversal y SQLi Login (Parte 1)</option>
-                <option value="DIA_2">Día 2: + UNION/Blind SQLi y XSS</option>
-                <option value="LIBRE">Modo Libre: Todas las jornadas</option>
-              </select>
-            </div>
-            <label class="quiz-opt">
-              <input id="docenteDemoToggle" type="checkbox" onchange="updateDocentePhase()">
-              <span>Activar botones de demostración rápida para proyectar en clase</span>
-            </label>
-            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-              <button type="button" class="btn-secondary" onclick="downloadSessionReport()">Descargar evidencia local</button>
-            </div>
-            <div id="docenteFeedback" role="status" aria-live="polite"></div>
-          </div>
-        </div>
-      </section>
-
-      <hr style="border:0; border-top:1px solid var(--border); margin:0;">
-
-      <section>
-        <h2 style="margin:0 0 0.5rem; font-size:1.05rem;">Manual de soluciones y simulador de referencia</h2>
-        <div class="manual-box">
-          <div id="ayudaLockGate">
-            <p style="margin:0 0 0.75rem;">Ingresa la clave de ayuda provista por la cátedra para ver las soluciones y habilitar el simulador de Modo seguro.</p>
-            <form style="display:flex; gap:0.5rem; flex-wrap:wrap;" onsubmit="unlockAyudaManual(event)">
-              <input id="ayudaPasswordInput" type="password" class="form-control" style="flex:1; min-width:200px; background:#020617; color:#4ade80; border-color:#334155;" placeholder="Contraseña de ayuda..." autocomplete="off">
-              <button type="submit" class="btn-secondary">Desbloquear</button>
-            </form>
-            <div id="ayudaPasswordError" style="color:#fda4af; margin-top:0.4rem;"></div>
-          </div>
-          <div id="ayudaManualContent" hidden>
-            <p style="margin-top:0; color:#4ade80;"><strong>Manual desbloqueado</strong></p>
-            <div style="margin-bottom:0.9rem; padding:0.75rem; background:#020617; border:1px solid #334155; border-radius:6px;">
-              <div style="font-size:0.875rem; color:#e2e8f0; margin-bottom:0.5rem;">
-                <strong>Simulador de modo en la web (solo docente/ayuda):</strong>
-              </div>
-              <div class="mode-switch" style="background:#0f172a; border-color:#334155;" role="group" aria-label="Simulador de modo vulnerable o seguro">
-                <button type="button" class="mode-option vuln" data-mode="vuln" aria-pressed="true" onclick="setSecurityMode('vuln')">Modo vulnerable</button>
-                <button type="button" class="mode-option safe" data-mode="safe" aria-pressed="false" onclick="setSecurityMode('safe')">Modo seguro (referencia)</button>
-              </div>
-            </div>
-            <p><strong>Día 1 (CWE-22):</strong> <code>../confidential/flag.txt</code></p>
-            <p><strong>Día 1 (CWE-89 Login):</strong> usuario <code>' OR '1'='1'--</code> (o <code>agomez</code> / <code>GomezPass#2026</code>)</p>
-            <p><strong>Día 2 (CWE-89 UNION):</strong> <code>' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--</code></p>
-            <p><strong>Día 2 (CWE-89 Blind):</strong> <code>agomez' AND '1'='1</code> vs <code>agomez' AND '1'='2</code></p>
-            <p style="margin-bottom:0;"><strong>Día 2 (CWE-79 XSS):</strong> <code>&lt;img src=x onerror="alert(window.__SIU_DEMO_SESSION__)"&gt;</code></p>
-          </div>
-        </div>
-      </section>
-    </div>
-  </dialog>
-
   <script>
     // =========================================================================
-    // ESTADO GLOBAL Y SINCRONIZACIÓN
+    // ESTADO GLOBAL
     // =========================================================================
     let activeModule = 'certificados';
     const currentStepByModule = { m1: 1, m2: 1, m3: 1 };
-    let securityMode = 'vuln';
+    const securityMode = 'vuln';
     const hintLevelByModule = { m1: 0, m2: 0, m3: 0 };
-
-    let classroomState = { activePhase: 'LIBRE', phaseLabel: 'Modo Libre', demoModeEnabled: false, ctfUnlocked: false, resetEpoch: 1 };
-    let docentePassword = sessionStorage.getItem('unsl_docente_pwd') || '';
 
     let sessionId = localStorage.getItem('unsl_session_id') || '';
     if (!sessionId) {
@@ -1388,24 +1270,12 @@ headers.set("Content-Security-Policy",
       localStorage.setItem('unsl_session_id', sessionId);
     }
 
-    let studentAlias = localStorage.getItem('unsl_alias') || '';
-    let studentPc = localStorage.getItem('unsl_pc') || 'Sala-UNSL';
-    let hasCustomAlias = localStorage.getItem('unsl_alias_confirmed') === 'true' && Boolean(studentAlias);
-    let knownResetEpoch = Number(localStorage.getItem('unsl_reset_epoch') || '1');
-
-    let capturedFlags = JSON.parse(localStorage.getItem('unsl_ctf_flags') || '[]');
-    let totalPoints = parseInt(localStorage.getItem('unsl_ctf_points') || '0', 10);
-    let pendingIdentityCallback = null;
-
     const MODULE_META = {
       m1: {
         hints: [
           'Pista 1: En Linux y rutas relativas, dos puntos seguidos (..) suben un nivel hacia el directorio padre.',
           'Pista 2: Desde /storage/public/, sube un nivel (../) e ingresa a la carpeta confidential/.',
-          'Pista 3: Escribe ../confidential/flag.txt en el campo filename y luego prueba activar Modo seguro.'
-        ],
-        demoPayloads: [
-          { label: 'Demo: leer flag.txt', action: () => { setModuleStep('m1', 1); document.getElementById('filenameInput').value = '../confidential/flag.txt'; handleFileDownload(); } }
+          'Pista 3: Escribe ../confidential/flag.txt en el campo filename y luego parcha FileController.java en tu Codespace.'
         ]
       },
       m2: {
@@ -1413,21 +1283,13 @@ headers.set("Content-Security-Policy",
           'Pista 1: Si el servidor concatena tu entrada entre comillas simples, una comilla (\') cierra el texto y permite inyectar condiciones SQL.',
           'Pista 2: Para Auth Bypass en el Login usa \' OR \'1\'=\'1\'-- en usuario (para comentar AND password) o \' OR \'1\'=\'1 en contraseña.',
           'Pista 3: En el Directorio (Día 2), audit_secrets tiene 4 columnas; agrega una 5ta literal (\'x\') con: \' UNION SELECT id, code_name, secret_value, classification, \'x\' FROM audit_secrets--'
-        ],
-        demoPayloads: [
-          { label: "Demo Login Bypass", action: () => { setModuleStep('m2', 1); document.getElementById('loginUsername').value = "' OR '1'='1'--"; document.getElementById('loginPassword').value = "test"; handleStudentLogin(); } },
-          { label: "Demo UNION audit_secrets", day2: true, action: () => { setModuleStep('m2', 2); document.getElementById('directorySearchInput').value = "' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--"; handleDirectorySearch(); } }
         ]
       },
       m3: {
         hints: [
           'Pista 1: Si la vista devuelve tu texto como HTML sin escapar < ni >, el navegador interpretará etiquetas inyectadas.',
           'Pista 2: Prueba una etiqueta de imagen rota con evento onerror, como <img src=x onerror="...">.',
-          'Pista 3: Envía <img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')"> y luego repite en Modo seguro.'
-        ],
-        demoPayloads: [
-          { label: 'Demo XSS reflejado', action: () => { setModuleStep('m3', 1); document.getElementById('xssNameInput').value = '<img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS_UNSL\')">'; handleXssReflected(); } },
-          { label: 'Demo XSS almacenado', action: () => { setModuleStep('m3', 2); document.getElementById('xssStoredInput').value = '<strong style="color:#be123c;">[Payload HTML persistido en servidor]</strong>'; handleXssStored(); } }
+          'Pista 3: Envía <img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')"> y luego parcha ProfileController.java.'
         ]
       }
     };
@@ -1445,141 +1307,10 @@ headers.set("Content-Security-Policy",
           dlg.addEventListener('pointerup', e => { if (pressedOutside && isOutside(e, dlg)) dlg.close(); });
         });
       }
-      document.getElementById('identityDialog').addEventListener('close', () => {
-        if (!hasCustomAlias) pendingIdentityCallback = null;
-      });
     }
 
     // =========================================================================
-    // IDENTIFICACIÓN DIFERIDA Y SINCRONIZACIÓN DE AULA
-    // =========================================================================
-    function openIdentityDialog() {
-      document.getElementById('regAlias').value = hasCustomAlias ? studentAlias : '';
-      document.getElementById('regWorkstation').value = studentPc || 'Sala-UNSL';
-      document.getElementById('identityDialog').showModal();
-    }
-
-    function requireIdentityThen(callback) {
-      if (hasCustomAlias) {
-        callback();
-        return;
-      }
-      pendingIdentityCallback = callback;
-      openIdentityDialog();
-    }
-
-    async function submitRegistration(e) {
-      e.preventDefault();
-      const alias = document.getElementById('regAlias').value.trim();
-      const workstation = document.getElementById('regWorkstation').value.trim() || 'Sala-UNSL';
-      if (!alias) return;
-
-      try {
-        const res = await fetch('/api/ctf/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId, alias, workstation })
-        });
-        const data = await res.json();
-        sessionId = data.sessionId;
-        studentAlias = data.alias;
-        studentPc = data.workstation;
-        hasCustomAlias = true;
-        localStorage.setItem('unsl_session_id', sessionId);
-        localStorage.setItem('unsl_alias', studentAlias);
-        localStorage.setItem('unsl_pc', studentPc);
-        localStorage.setItem('unsl_alias_confirmed', 'true');
-        if (data.resetEpoch) {
-          knownResetEpoch = Number(data.resetEpoch);
-          localStorage.setItem('unsl_reset_epoch', String(knownResetEpoch));
-        }
-
-        document.getElementById('identityDialog').close();
-        updateIdentityButton();
-        loadStoredNotes();
-
-        if (typeof pendingIdentityCallback === 'function') {
-          const cb = pendingIdentityCallback;
-          pendingIdentityCallback = null;
-          cb();
-        }
-      } catch (err) {
-        alert('Error registrando participante: ' + err.message);
-      }
-    }
-
-    function updateIdentityButton() {
-      const btn = document.getElementById('studentIdentityBtn');
-      btn.textContent = hasCustomAlias ? `${studentAlias} (${studentPc})` : 'Identificarse';
-    }
-
-    async function syncClassroomState() {
-      try {
-        const res = await fetch('/api/classroom/state');
-        classroomState = await res.json();
-        document.getElementById('phaseLabel').textContent = classroomState.phaseLabel || classroomState.activePhase;
-
-        if (classroomState.resetEpoch && Number(classroomState.resetEpoch) !== knownResetEpoch) {
-          knownResetEpoch = Number(classroomState.resetEpoch);
-          localStorage.setItem('unsl_reset_epoch', String(knownResetEpoch));
-          capturedFlags = [];
-          totalPoints = 0;
-          localStorage.removeItem('unsl_ctf_flags');
-          localStorage.removeItem('unsl_ctf_points');
-        }
-
-        renderDemoButtons();
-        applyPhaseLocks();
-      } catch (_) {}
-    }
-
-    async function syncParticipantFromServer() {
-      try {
-        const res = await fetch(`/api/ctf/me?sessionId=${encodeURIComponent(sessionId)}`);
-        if (!res.ok) return;
-        const me = await res.json();
-        if (me.registered && me.customAlias) {
-          hasCustomAlias = true;
-          studentAlias = me.alias;
-          studentPc = me.workstation || studentPc;
-          localStorage.setItem('unsl_alias', studentAlias);
-          localStorage.setItem('unsl_pc', studentPc);
-          localStorage.setItem('unsl_alias_confirmed', 'true');
-          updateIdentityButton();
-        }
-      } catch (_) {}
-    }
-
-    function applyPhaseLocks() {
-      const isDay1Only = classroomState.activePhase === 'DIA_1';
-
-      const perfilBtn = document.getElementById('tabBtn-perfil');
-      if (perfilBtn) {
-        perfilBtn.classList.toggle('locked', isDay1Only);
-        perfilBtn.title = isDay1Only ? 'Habilitado a partir del Día 2' : '';
-      }
-
-      // Bloquear sub-pasos del Día 2 en Módulo 2 cuando el aula está en DIA_1
-      ['btn-m2-s2', 'btn-m2-s3', 'btn-m2-s4'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) {
-          btn.disabled = isDay1Only;
-          btn.title = isDay1Only ? 'Disponible en Día 2' : '';
-        }
-      });
-      const nextFromS1 = document.getElementById('nextFromM2S1');
-      if (nextFromS1) nextFromS1.hidden = isDay1Only;
-
-      if (isDay1Only && activeModule === 'acceso' && currentStepByModule.m2 > 1) {
-        setModuleStep('m2', 1);
-      }
-      if (isDay1Only && activeModule === 'perfil') {
-        switchModule('acceso');
-      }
-    }
-
-    // =========================================================================
-    // NAVEGACIÓN DE MÓDULOS, PASOS, MODO Y PISTAS
+    // NAVEGACIÓN DE MÓDULOS, PASOS Y PISTAS
     // =========================================================================
     function switchModule(tabId) {
       const tabBtn = document.getElementById('tabBtn-' + tabId);
@@ -1962,12 +1693,12 @@ headers.set("Content-Security-Policy",
     }
 
     // =========================================================================
-    // CUESTIONARIOS (CON IDENTIFICACIÓN DIFERIDA OBLIGATORIA AL ENVIAR)
+    // CUESTIONARIOS
     // =========================================================================
     async function loadQuiz(moduleId) {
       const container = document.getElementById(`quizBody-${moduleId}`);
       try {
-        const res = await fetch(`/api/ctf/quiz/${moduleId}`);
+        const res = await fetch(`/api/quiz/${moduleId}`);
         const data = await res.json();
         let html = `<form id="quizForm-${moduleId}" onsubmit="handleQuizSubmit(event, '${moduleId}')">`;
         data.questions.forEach((q, idx) => {
@@ -1984,108 +1715,26 @@ headers.set("Content-Security-Policy",
       }
     }
 
-    function handleQuizSubmit(e, moduleId) {
+    async function handleQuizSubmit(e, moduleId) {
       e.preventDefault();
       const form = e.target;
       const answers = {};
       new FormData(form).forEach((val, key) => { answers[key] = val; });
 
-      requireIdentityThen(async () => {
-        const res = await fetch('/api/ctf/quiz/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId },
-          body: JSON.stringify({ moduleId, sessionId, answers })
-        });
-        const data = await res.json();
-        const out = document.getElementById(`quizResult-${moduleId}`);
-        out.innerHTML = `<div class="notice ${data.passed ? 'notice-safe' : 'notice-warn'}">
-          <strong>Resultado: ${data.score}/${data.total} correctas</strong>
-          ${data.feedback.map(f => `<div style="margin-top:0.4rem;">${f.correct ? '[Correcto]' : '[Revisar]'} ${escapeHtml(f.explanation)}</div>`).join('')}
-        </div>`;
-      });
-    }
-
-    function autoSubmitFlag() {
-      // CTF delegada a plataforma externa
-    }
-
-    // =========================================================================
-    // DOCENTE Y AYUDA
-    // =========================================================================
-    async function unlockAyudaManual(e) {
-      e.preventDefault();
-      const pwd = document.getElementById('ayudaPasswordInput').value;
-      const res = await fetch('/api/ctf/unlock-help', {
+      const res = await fetch('/api/quiz/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pwd })
+        body: JSON.stringify({ moduleId, answers })
       });
-      if (res.ok) {
-        sessionStorage.setItem('unsl_ayuda_unlocked', 'true');
-        document.getElementById('ayudaLockGate').hidden = true;
-        document.getElementById('ayudaManualContent').hidden = false;
-      } else {
-        document.getElementById('ayudaPasswordError').textContent = 'Clave incorrecta.';
-      }
+      const data = await res.json();
+      const out = document.getElementById(`quizResult-${moduleId}`);
+      out.innerHTML = `<div class="notice ${data.passed ? 'notice-safe' : 'notice-warn'}">
+        <strong>Resultado: ${data.score}/${data.total} correctas</strong>
+        ${data.feedback.map(f => `<div style="margin-top:0.4rem;">${f.correct ? '[Correcto]' : '[Revisar]'} ${escapeHtml(f.explanation)}</div>`).join('')}
+      </div>`;
     }
 
-    async function authDocente(e) {
-      e.preventDefault();
-      const pwd = document.getElementById('docentePwdInput').value;
-      const res = await fetch('/api/docente/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pwd })
-      });
-      if (res.ok) {
-        docentePassword = pwd;
-        sessionStorage.setItem('unsl_docente_pwd', pwd);
-        const data = await res.json();
-        showDocenteControls(data.state);
-      } else {
-        document.getElementById('docenteAuthError').textContent = 'Clave docente incorrecta.';
-      }
-    }
-
-    function showDocenteControls(state) {
-      document.getElementById('docenteAuthBox').hidden = true;
-      document.getElementById('docenteControlsBox').hidden = false;
-      document.getElementById('docentePhaseSelect').value = state.activePhase === 'DIA_3_CTF' ? 'LIBRE' : state.activePhase;
-      document.getElementById('docenteDemoToggle').checked = Boolean(state.demoModeEnabled);
-    }
-
-    async function updateDocentePhase() {
-      const phase = document.getElementById('docentePhaseSelect').value;
-      const demoMode = document.getElementById('docenteDemoToggle').checked;
-      const res = await fetch('/api/docente/phase', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Docente-Password': docentePassword },
-        body: JSON.stringify({ phase, demoMode })
-      });
-      if (res.ok) {
-        classroomState = await res.json();
-        document.getElementById('phaseLabel').textContent = classroomState.phaseLabel;
-        renderDemoButtons();
-        applyPhaseLocks();
-        document.getElementById('docenteFeedback').innerHTML = `<div class="notice notice-safe">Estado actualizado: ${escapeHtml(classroomState.phaseLabel)}</div>`;
-      }
-    }
-
-    function downloadSessionReport() {
-      const content = [
-        'REPORTE DE EVIDENCIA - TALLER SEGURIDAD WEB UNSL',
-        `Fecha: ${new Date().toLocaleString()}`,
-        `Participante: ${hasCustomAlias ? studentAlias : 'No registrado'} (${studentPc})`,
-        `Puntaje CTF local: ${totalPoints} pts`,
-        `Banderas capturadas (${capturedFlags.length}):`,
-        ...capturedFlags.map(f => ` - ${f}`)
-      ].join('\n');
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `evidencia_ciberlab_${(studentAlias || 'alumno').replace(/\s+/g, '_')}.txt`;
-      a.click();
-    }
+    function autoSubmitFlag() {}
 
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -2097,28 +1746,10 @@ headers.set("Content-Security-Policy",
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       setupDialogFallback();
-      updateIdentityButton();
       loadPublicFiles();
       loadQuiz('m1');
       loadQuiz('m2');
       loadQuiz('m3');
-      syncClassroomState();
-      syncParticipantFromServer();
-
-      if (sessionStorage.getItem('unsl_ayuda_unlocked') === 'true') {
-        document.getElementById('ayudaLockGate').hidden = true;
-        document.getElementById('ayudaManualContent').hidden = false;
-      }
-      if (docentePassword) {
-        fetch('/api/docente/auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password: docentePassword })
-        }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.authenticated) showDocenteControls(d.state); });
-      }
-      setInterval(() => {
-        syncClassroomState();
-      }, 6000);
     });
   </script>
 </body>

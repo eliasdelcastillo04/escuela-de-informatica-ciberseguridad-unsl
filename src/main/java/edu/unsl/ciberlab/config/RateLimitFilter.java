@@ -40,14 +40,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        if (path == null || !path.startsWith("/api/")) {
-            return true;
-        }
-        // Excluir endpoints de lectura frecuente de estado y ranking en vivo
-        return path.equals("/api/ctf/leaderboard")
-                || path.equals("/api/ctf/status")
-                || path.equals("/api/ctf/me")
-                || path.equals("/api/classroom/state");
+        return path == null || !path.startsWith("/api/");
     }
 
     @Override
