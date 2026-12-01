@@ -29,7 +29,10 @@ Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás inst
    docker compose --profile dev up ciberlab-dev
    ```
    - Abrí `http://localhost:8080` en tu navegador.
-   - Al guardar cambios en `src/` (`FileController.java`, `UserController.java`, `ProfileController.java`), la aplicación se recarga automáticamente.
+   - Al guardar cambios en los controladores dentro de `src/main/java/edu/unsl/ciberlab/controller/`, la aplicación se recarga automáticamente:
+     - `src/main/java/edu/unsl/ciberlab/controller/FileController.java` (CWE-22: Path Traversal)
+     - `src/main/java/edu/unsl/ciberlab/controller/UserController.java` (CWE-89: SQL Injection)
+     - `src/main/java/edu/unsl/ciberlab/controller/ProfileController.java` (CWE-79: XSS)
    - Para validar tus cambios con la suite de pruebas (en otra terminal):
      ```bash
      docker compose --profile dev exec ciberlab-dev mvn test
