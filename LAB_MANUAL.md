@@ -34,9 +34,6 @@ Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás inst
 
 3. **Desplegar el contenedor compilado con tus cambios**:
    ```bash
-   # (Opcional) Configurar claves de docente y ayuda
-   export DOCENTE_PASSWORD="unsl-docente-2026"
-   export HELP_PASSWORD="socosoco"
 
    # Detener modo dev (si estaba corriendo), recompilar el JAR y levantar en segundo plano
    docker compose --profile dev down
