@@ -849,6 +849,14 @@
   <!-- ÁREA DE TRABAJO ENFOCADA (1 TAREA POR PANTALLA) -->
   <main class="workspace">
 
+    <div id="patchStatusBanner" class="notice notice-warn" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1.25rem;">
+      <div>
+        <strong id="patchStatusTitle">Estado del código: verificando parches...</strong>
+        <div id="patchStatusPills" style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.35rem; font-size:var(--text-sm);"></div>
+      </div>
+      <button type="button" class="btn-secondary" onclick="checkBlueTeamPatches()">Verificar código</button>
+    </div>
+
     <!-- ================================================================
          MÓDULO 1: PATH TRAVERSAL (DÍA 1)
          ================================================================ -->
@@ -1741,6 +1749,45 @@ headers.set("Content-Security-Policy",
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    async function checkBlueTeamPatches() {
+      const banner = document.getElementById('patchStatusBanner');
+      const title = document.getElementById('patchStatusTitle');
+      const pills = document.getElementById('patchStatusPills');
+      if (!banner || !title || !pills) return;
+
+      const checks = { m1: false, m2: false, m3: false };
+      try {
+        const [r1, r2, r3] = await Promise.all([
+          fetch('/api/files/download?filename=../confidential/flag.txt'),
+          fetch("/api/users/search?username=" + encodeURIComponent("' OR '1'='1")),
+          fetch('/api/profile/greet?name=' + encodeURIComponent('<unsl_probe>'))
+        ]);
+
+        if (r1.status === 403) {
+          const t1 = await r1.text();
+          checks.m1 = !t1.includes('LÍMITE DE SANDBOX');
+        }
+        if (r2.ok) {
+          const d2 = await r2.json();
+          checks.m2 = d2.rowCount === 0 && d2.status !== 'SQL_ERROR';
+        }
+        const csp3 = r3.headers.get('Content-Security-Policy');
+        const h3 = await r3.text();
+        checks.m3 = Boolean(csp3) || !h3.includes('<unsl_probe>');
+      } catch (_) {}
+
+      const total = [checks.m1, checks.m2, checks.m3].filter(Boolean).length;
+      banner.className = 'notice ' + (total === 3 ? 'notice-safe' : (total > 0 ? 'notice-info' : 'notice-warn'));
+      title.textContent = total === 3
+        ? '¡Código remediado! (3/3 módulos seguros)'
+        : (total > 0
+          ? `Parche detectado en el código (${total}/3 módulos seguros)`
+          : 'Estado del código: 0/3 módulos parcheados (entorno vulnerable)');
+
+      const badge = (ok, label) => `<span style="padding:2px 8px; border-radius:4px; font-weight:600; background:${ok ? 'var(--safe-soft)' : 'var(--surface-subtle)'}; color:${ok ? 'var(--safe)' : 'var(--text-secondary)'}; border:1px solid ${ok ? 'var(--safe-border)' : 'var(--border)'};">${ok ? '✓' : '○'} ${label}</span>`;
+      pills.innerHTML = badge(checks.m1, 'M1: CWE-22') + badge(checks.m2, 'M2: CWE-89') + badge(checks.m3, 'M3: CWE-79');
+    }
+
     // =========================================================================
     // INICIALIZACIÓN
     // =========================================================================
@@ -1750,6 +1797,7 @@ headers.set("Content-Security-Policy",
       loadQuiz('m1');
       loadQuiz('m2');
       loadQuiz('m3');
+      checkBlueTeamPatches();
     });
   </script>
 </body>
