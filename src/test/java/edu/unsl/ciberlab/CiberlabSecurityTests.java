@@ -28,41 +28,30 @@ class CiberlabSecurityTests {
     // =========================================================================
 
     @Test
-    @DisplayName("CWE-22 Red Team: Escape dentro de storage/ hacia ../confidential/flag.txt funciona en modo vuln")
+    @DisplayName("CWE-22 Red Team: Escape dentro de storage/ hacia ../confidential/flag.txt funciona en el baseline vulnerable")
     void testPathTraversalVulnerable() throws Exception {
         mockMvc.perform(get("/api/files/download")
-                        .param("filename", "../confidential/flag.txt")
-                        .param("mode", "vuln"))
+                        .param("filename", "../confidential/flag.txt"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-PurpleTeam-Mode", containsString("VULNERABLE")))
                 .andExpect(content().string(containsString("FLAG{UNSL_PURPLE_TEAM_PATH_TRAVERSAL_MASTERED_2026}")));
     }
 
     @Test
-    @DisplayName("CWE-22 Sandbox: Intento de salir de storage/ (ej. /etc/passwd) bloqueado incluso en modo vuln")
+    @DisplayName("CWE-22 Sandbox: Intento de salir de storage/ (ej. /etc/passwd) bloqueado")
     void testPathTraversalSandboxBoundary() throws Exception {
         mockMvc.perform(get("/api/files/download")
-                        .param("filename", "../../../../etc/passwd")
-                        .param("mode", "vuln"))
+                        .param("filename", "../../../../etc/passwd"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().string(containsString("SANDBOX")));
     }
 
     @Test
-    @DisplayName("CWE-22 Blue Team: Bloqueo estricto con startsWith() devuelve 403 Forbidden")
-    void testPathTraversalRemediated() throws Exception {
+    @DisplayName("CWE-22 Público: Archivo válido dentro de public/ se descarga correctamente")
+    void testPublicFileDownload() throws Exception {
         mockMvc.perform(get("/api/files/download")
-                        .param("filename", "../confidential/flag.txt")
-                        .param("mode", "safe"))
-                .andExpect(status().isForbidden())
-                .andExpect(header().string("X-PurpleTeam-Access-Allowed", "false"))
-                .andExpect(jsonPath("$.error").value("ACCESO DENEGADO (CWE-22)"));
-
-        mockMvc.perform(get("/api/files/download")
-                        .param("filename", "reporte_auditoria_2026.txt")
-                        .param("mode", "safe"))
+                        .param("filename", "reporte_auditoria_2026.txt"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-PurpleTeam-Access-Allowed", "true"))
                 .andExpect(content().string(containsString("UNIVERSIDAD NACIONAL DE SAN LUIS")));
     }
 
@@ -75,7 +64,6 @@ class CiberlabSecurityTests {
     void testSqlInjectionVulnerable() throws Exception {
         mockMvc.perform(get("/api/users/search")
                         .param("username", "' OR '1'='1")
-                        .param("mode", "vuln")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
@@ -85,11 +73,11 @@ class CiberlabSecurityTests {
     }
 
     @Test
-    @DisplayName("CWE-89 Login Real: Auth Bypass en vuln, login legítimo sin flag y bloqueo PreparedStatement en safe")
-    void testLoginSqlInjectionAndRemediated() throws Exception {
+    @DisplayName("CWE-89 Login Real: Auth Bypass y login legítimo sin flag")
+    void testLoginSqlInjection() throws Exception {
         mockMvc.perform(post("/api/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"' OR '1'='1'--\",\"password\":\"x\",\"mode\":\"vuln\"}"))
+                        .content("{\"username\":\"' OR '1'='1'--\",\"password\":\"x\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.authenticated").value(true))
                 .andExpect(jsonPath("$.bypassed").value(true))
@@ -98,7 +86,7 @@ class CiberlabSecurityTests {
 
         mockMvc.perform(post("/api/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"agomez\",\"password\":\"' OR '1'='1\",\"mode\":\"vuln\"}"))
+                        .content("{\"username\":\"agomez\",\"password\":\"' OR '1'='1\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.authenticated").value(true))
                 .andExpect(jsonPath("$.bypassed").value(true))
@@ -106,32 +94,23 @@ class CiberlabSecurityTests {
 
         mockMvc.perform(post("/api/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"agomez\",\"password\":\"GomezPass#2026\",\"mode\":\"vuln\"}"))
+                        .content("{\"username\":\"agomez\",\"password\":\"GomezPass#2026\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.authenticated").value(true))
                 .andExpect(jsonPath("$.bypassed").value(false))
                 .andExpect(jsonPath("$.redTeamFlag").doesNotExist());
-
-        mockMvc.perform(post("/api/users/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"' OR '1'='1\",\"password\":\"x\",\"mode\":\"safe\"}"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.authenticated").value(false))
-                .andExpect(jsonPath("$.blueTeamFlag").value("FLAG{UNSL_PREPARED_STATEMENT_DEFENDER_2026}"));
     }
 
     @Test
     @DisplayName("CWE-89 Red Team: UNION-Based SQLi extrae secretos de audit_secrets y Blind SQLi responde booleano")
     void testSqlInjectionUnionAndBlind() throws Exception {
         mockMvc.perform(get("/api/users/search")
-                        .param("username", "' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--")
-                        .param("mode", "vuln"))
+                        .param("username", "' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unionFlag").value("FLAG{UNSL_SQLI_UNION_EXTRACTION_2026}"));
 
         mockMvc.perform(get("/api/users/check")
-                        .param("username", "agomez' AND '1'='1")
-                        .param("mode", "vuln"))
+                        .param("username", "agomez' AND '1'='1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.exists").value(true));
     }
@@ -140,34 +119,14 @@ class CiberlabSecurityTests {
     @DisplayName("CWE-89 Seguridad: Usuario Read-Only bloquea DROP/DELETE y la tabla users sigue intacta")
     void testSqlInjectionReadOnlyIsolation() throws Exception {
         mockMvc.perform(get("/api/users/search")
-                        .param("username", "'; DROP TABLE users; --")
-                        .param("mode", "vuln"))
+                        .param("username", "'; DROP TABLE users; --"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value("SQL_ERROR"));
 
         mockMvc.perform(get("/api/users/search")
-                        .param("username", "agomez")
-                        .param("mode", "safe"))
+                        .param("username", "agomez"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rowCount").value(1));
-    }
-
-    @Test
-    @DisplayName("CWE-89 Blue Team: PreparedStatement neutraliza inyección y protege PII")
-    void testSqlInjectionRemediated() throws Exception {
-        mockMvc.perform(get("/api/users/search")
-                        .param("username", "' OR '1'='1")
-                        .param("mode", "safe"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rowCount").value(0));
-
-        mockMvc.perform(get("/api/users/search")
-                        .param("username", "agomez")
-                        .param("mode", "safe"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rowCount").value(1))
-                .andExpect(jsonPath("$.users[0].password").doesNotExist())
-                .andExpect(jsonPath("$.users[0].ssn").doesNotExist());
     }
 
     // =========================================================================
@@ -175,24 +134,15 @@ class CiberlabSecurityTests {
     // =========================================================================
 
     @Test
-    @DisplayName("CWE-79 Red Team y Blue Team: XSS Reflejado vs OWASP Encode.forHtml + CSP")
-    void testReflectedXssVulnerableAndRemediated() throws Exception {
+    @DisplayName("CWE-79 Red Team: XSS Reflejado sin escape ni CSP en baseline vulnerable")
+    void testReflectedXssVulnerable() throws Exception {
         String xssPayload = "<script>alert('XSS_UNSL')</script>";
 
         mockMvc.perform(get("/api/profile/greet")
-                        .param("name", xssPayload)
-                        .param("mode", "vuln"))
+                        .param("name", xssPayload))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Content-Security-Policy"))
                 .andExpect(content().string(containsString("<script>alert('XSS_UNSL')</script>")));
-
-        mockMvc.perform(get("/api/profile/greet")
-                        .param("name", xssPayload)
-                        .param("mode", "safe"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Content-Security-Policy", containsString("script-src 'none'")))
-                .andExpect(content().string(not(containsString("<script>alert('XSS_UNSL')</script>"))))
-                .andExpect(content().string(containsString("&lt;script&gt;alert(&#39;XSS_UNSL&#39;)&lt;/script&gt;")));
     }
 
     @Test
@@ -201,7 +151,7 @@ class CiberlabSecurityTests {
         mockMvc.perform(post("/api/profile/notes")
                         .header("X-Lab-Session", "alumno-A")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"author\":\"Ana\",\"content\":\"<img src=x onerror=alert(1)>\",\"mode\":\"vuln\"}"))
+                        .content("{\"author\":\"Ana\",\"content\":\"<img src=x onerror=alert(1)>\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.redTeamFlag").value("FLAG{UNSL_STORED_XSS_PERSISTENT_2026}"));
 

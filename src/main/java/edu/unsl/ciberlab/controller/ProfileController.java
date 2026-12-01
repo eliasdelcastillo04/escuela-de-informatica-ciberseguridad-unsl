@@ -36,12 +36,7 @@ public class ProfileController {
 
     @GetMapping(value = "/greet", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> greetUser(
-            @RequestParam(name = "name", defaultValue = "Invitado") String name,
-            @RequestParam(name = "mode", defaultValue = "vuln") String mode) {
-
-        if ("safe".equalsIgnoreCase(mode)) {
-            return greetUserRemediated(name);
-        }
+            @RequestParam(name = "name", defaultValue = "Invitado") String name) {
 
         log.warn("[Purple Team - ALERTA CWE-79] Reflejando entrada cruda sin sanitizar: {}", name);
 
@@ -95,54 +90,6 @@ public class ProfileController {
                 .body(htmlVulnerable);
     }
 
-    public ResponseEntity<String> greetUserRemediated(String name) {
-        log.info("[Purple Team - REMEDIADO] Aplicando sanitización contextual Encode.forHtml() y cabeceras CSP");
-
-        String safeName = Encode.forHtml(name);
-
-        String htmlRemediated = """
-            <!DOCTYPE html>
-            <html lang="es">
-            <head>
-                <meta charset="UTF-8">
-                <title>Portal Universitario - Saludo de Perfil (Seguro)</title>
-                <style>
-                    body { font-family: system-ui, sans-serif; padding: 1.25rem; background: #fff; color: #111; margin: 0; }
-                    .card { border: 1px solid #bbf7d0; border-radius: 8px; padding: 1.15rem; max-width: 620px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-                    .badge-safe { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.78rem; }
-                    .telemetry { margin-top: 0.85rem; font-family: monospace; font-size: 0.8rem; background: #f0fdf4; padding: 0.7rem; border-radius: 4px; border: 1px solid #bbf7d0; }
-                </style>
-            </head>
-            <body>
-                <div class="card">
-                    <span class="badge-safe">ESTADO: REMEDIADO (Encode.forHtml + CSP)</span>
-                    <h2 style="margin: 10px 0 6px;">¡Bienvenido/a a la plataforma, %s!</h2>
-                    <p style="margin: 0;">Tu saludo ha sido sanitizado contextualmente contra inyecciones XSS.</p>
-                    <div class="telemetry">
-                        <strong>Telemetría Defensiva Aplicada:</strong><br>
-                        Entrada original: %s<br>
-                        Entidad HTML codificada: %s<br>
-                        Content-Security-Policy: default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none';<br>
-                        X-Content-Type-Options: nosniff
-                    </div>
-                </div>
-            </body>
-            </html>
-            """.formatted(safeName, Encode.forHtmlContent(name), safeName);
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Content-Security-Policy", "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
-        headers.set("X-Content-Type-Options", "nosniff");
-        headers.set("X-PurpleTeam-Mode", "REMEDIATED (CWE-79 Mitigated)");
-        headers.set("X-PurpleTeam-Sanitization", "OWASP Encode.forHtml");
-        headers.set("X-PurpleTeam-CSP", "default-src 'self'; script-src 'none'; object-src 'none'");
-        headers.set("X-PurpleTeam-Blue-Flag", "FLAG{UNSL_CSP_CONTEXTUAL_ENCODING_2026}");
-
-        return ResponseEntity.ok()
-                .headers(headers)
-                .body(htmlRemediated);
-    }
-
     /**
      * Lista las notas almacenadas en servidor para la sesión actual del estudiante.
      */
@@ -174,7 +121,6 @@ public class ProfileController {
         String cleanSession = normalizeSessionId(sessionId);
         String rawContent = payload.getOrDefault("content", "").trim();
         String author = payload.getOrDefault("author", "Alumno UNSL").trim();
-        String mode = payload.getOrDefault("mode", "vuln").trim();
 
         if (rawContent.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "El contenido de la observación no puede estar vacío."));
@@ -196,8 +142,8 @@ public class ProfileController {
             );
         }
 
-        boolean safeMode = "safe".equalsIgnoreCase(mode);
-        String storedContent = safeMode ? Encode.forHtml(rawContent) : rawContent;
+        // TODO Blue Team: Sanitizar con Encode.forHtml(rawContent) antes de guardar en BD
+        String storedContent = rawContent;
         String nowTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         jdbcTemplate.update(
@@ -207,13 +153,11 @@ public class ProfileController {
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("saved", true);
-        response.put("mode", safeMode ? "REMEDIATED (OWASP Encode.forHtml)" : "VULNERABLE (Raw Stored)");
+        response.put("mode", storedContent.equals(rawContent) ? "VULNERABLE (Raw Stored)" : "REMEDIATED (Sanitized)");
         response.put("storedContent", storedContent);
 
-        if (!safeMode && containsXssPayload(rawContent)) {
+        if (containsXssPayload(storedContent)) {
             response.put("redTeamFlag", "FLAG{UNSL_STORED_XSS_PERSISTENT_2026}");
-        } else if (safeMode) {
-            response.put("blueTeamFlag", "FLAG{UNSL_CSP_CONTEXTUAL_ENCODING_2026}");
         }
 
         return ResponseEntity.ok(response);

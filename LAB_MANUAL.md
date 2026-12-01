@@ -59,13 +59,12 @@ Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás inst
 
 ### Accesos y verificación
 - **Portal SIU Guaraní**: `http://localhost:8080`
-- **Terminal Retro CTF (Día 3)**: `http://localhost:8080/ctf.html` (se habilita cuando el docente libera la competencia)
-- **Suite de pruebas**:
+- **Suite de pruebas (en modo `dev`)**:
   ```bash
-  ./mvnw test
+  docker compose --profile dev exec ciberlab-dev mvn test
   ```
 
-> **Nota sobre el simulador de Modo Seguro:** En la interfaz web, el interruptor `Modo vulnerable / Modo seguro (referencia)` está dentro del modal **Docente y ayuda** (protegido con clave de cátedra). Durante la cursada, los alumnos trabajan sobre el modo vulnerable y aplican sus propios parches directamente en los controladores Java (`FileController.java`, `UserController.java`, `ProfileController.java`).
+> **Metodología de remediación:** No existe ningún interruptor de "Modo seguro" en la interfaz. Los 3 módulos arrancan vulnerables por defecto; la única forma de asegurarlos es editando directamente los controladores Java (`FileController.java`, `UserController.java`, `ProfileController.java`). Al guardar y recargar, la interfaz web detecta automáticamente si el ataque quedó bloqueado y muestra el aviso verde de confirmación.
 
 ---
 
@@ -76,39 +75,31 @@ El módulo **Validador de Certificados** permite listar (`GET /api/files/list`) 
 ```http
 GET /api/files/download?filename=politica_seguridad.txt
 ```
-En `FileController.java` (modo vulnerable), el servidor concatena `filename` sobre `storage/public/` sin normalizar ni validar límites canónicos.
+En `FileController.java`, el servidor resuelve `filename` sobre `storage/public/` pero solo valida que no salga de `storage/`, permitiendo escapar hacia `storage/confidential/`.
 
 ### Fase Red Team — Escape de directorio
 1. Usá secuencias relativas `../` para salir de `storage/public/` y leer `storage/confidential/flag.txt`:
    ```bash
-   curl -i "http://localhost:8080/api/files/download?filename=../confidential/flag.txt&mode=vuln"
+   curl -i "http://localhost:8080/api/files/download?filename=../confidential/flag.txt"
    ```
 2. **Qué revela `flag.txt`**:
    - Motor `H2 In-Memory Database Engine v2.2.224` y esquema de la tabla `users` (`id, username, password, email, role, ssn, active`).
    - Pistas internas sobre `/api/users/search` (SQLi) y `/api/profile/greet` (XSS).
    - **Flag Red Team**: `FLAG{UNSL_PURPLE_TEAM_PATH_TRAVERSAL_MASTERED_2026}`.
-3. *(Aislamiento del laboratorio)*: El sandbox confina las lecturas a `storage/` (máximo 64 KB), por lo que rutas absolutas del sistema como `/etc/passwd` son bloqueadas incluso en `mode=vuln`.
+3. *(Aislamiento del laboratorio)*: El sandbox confina las lecturas a `storage/` (máximo 64 KB), por lo que rutas absolutas del sistema como `/etc/passwd` son bloqueadas.
 
 
 ### Fase Blue Team — Contención (`FileController.java`)
-  - `src/main/java/edu/unsl/ciberlab/controller/FileController.java` (CWE-22: Path Traversal)
-
-Busque las siguientes lineas 
+Abrí `src/main/java/edu/unsl/ciberlab/controller/FileController.java` y en `downloadFile` **buscá**:
 ```java
-Path publicRoot = storageRoot.resolve("public");
-Path target = publicRoot.resolve(filename).normalize();
-// "../confidential/flag.txt" escapa de public/
+        if (!targetPath.startsWith(storageRoot)) {
 ```
-
-Aplicar normalización canónica con `java.nio.file.Path` y verificar prefijo estricto:
+**Reemplazalo por**:
 ```java
-Path baseDir = getStorageRoot().resolve("public").toAbsolutePath().normalize();
-Path targetPath = baseDir.resolve(filename).normalize();
-if (!targetPath.startsWith(baseDir)) {
-    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(...);
-}
+        if (!targetPath.startsWith(publicRoot)) {
 ```
-- **Flag Blue Team**: `FLAG{UNSL_CANONICAL_PATH_BOUNDARY_2026}` (al validar `mode=safe` con HTTP `403`).
+*(Opcional: podés cambiar el mensaje del `.body(...)` a `"ACCESO DENEGADO (CWE-22)"`).*
+Al probar nuevamente en la interfaz web o con `curl`, el servidor devolverá HTTP `403` y la interfaz mostrará el aviso verde de **Bloqueo seguro (HTTP 403)**.
 
 ---
 
@@ -126,7 +117,7 @@ Inyectá un payload booleano que cierre la comilla y comente el resto de la cons
 ```bash
 curl -s -X POST http://localhost:8080/api/users/login \
   -H "Content-Type: application/json" \
-  -d "{\"username\":\"' OR '1'='1'--\",\"password\":\"x\",\"mode\":\"vuln\"}"
+  -d "{\"username\":\"' OR '1'='1'--\",\"password\":\"x\"}"
 ```
 - **Impacto**: Se omite la validación de contraseña y se inicia sesión sin credenciales válidas.
 - **Flag Red Team**: `FLAG{UNSL_SQLI_AUTH_BYPASS_2026}`.
@@ -146,13 +137,103 @@ curl -s -X POST http://localhost:8080/api/users/login \
 > **Protección multi-alumno:** Las consultas vulnerables se ejecutan con un usuario H2 de solo lectura (`CIBERLAB_RO`) y `queryTimeout = 2` s, bloqueando sentencias destructivas (`DROP TABLE`, `SHUTDOWN`) y evitando bloqueos del pool.
 
 ### Fase Blue Team — Contención (`UserController.java`)
-Separar código SQL y datos mediante `PreparedStatement` y aplicar principio de mínimo privilegio (no proyectar `password` ni `ssn`):
+Abrí `src/main/java/edu/unsl/ciberlab/controller/UserController.java` y cambiá solo la consulta y el `Statement` por `PreparedStatement` en cada método:
+
+#### Parche A — Login (`loginUser`)
+**Buscá** las líneas de `sqlVuln` + `stmt`:
 ```java
-String sqlSafe = "SELECT id, username, role, email FROM users WHERE username = ?";
-PreparedStatement pstmt = conn.prepareStatement(sqlSafe);
-pstmt.setString(1, username);
+        String sqlVuln = "SELECT id, username, password, role FROM users WHERE username = '"
+                + username + "' AND password = '" + password + "'";
+        log.warn("[Purple Team - ALERTA CWE-89 LOGIN] Ejecutando login vulnerable (RO): {}", sqlVuln);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("mode", "VULNERABLE (CWE-89)");
+        response.put("executedQuery", sqlVuln);
+
+        try (Connection conn = databaseInitializer.getReadOnlyConnection();
+             Statement stmt = conn.createStatement()) {
+            stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            try (ResultSet rs = stmt.executeQuery(sqlVuln)) {
 ```
-- **Flag Blue Team**: `FLAG{UNSL_PREPARED_STATEMENT_DEFENDER_2026}`.
+**Reemplazalas por**:
+```java
+        String sqlVuln = "SELECT id, username, password, role FROM users WHERE username = ? AND password = ?";
+        Map<String, Object> response = new HashMap<>();
+        response.put("mode", "REMEDIATED (PreparedStatement)");
+        response.put("executedQuery", sqlVuln);
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sqlVuln)) {
+            stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            stmt.setString(1, username);
+            stmt.setString(2, password);
+            try (ResultSet rs = stmt.executeQuery()) {
+```
+
+#### Parche B — Buscador (`searchUsers`)
+**Buscá** las líneas de `sqlVulnerable` + `stmt` + columnas:
+```java
+        String sqlVulnerable = "SELECT id, username, password, role, ssn FROM users WHERE username = '" + username + "'";
+        log.warn("[Purple Team - ALERTA CWE-89] Ejecutando consulta vulnerable (RO): {}", sqlVulnerable);
+
+        List<Map<String, Object>> userList = new ArrayList<>();
+        try (Connection conn = databaseInitializer.getReadOnlyConnection();
+             Statement stmt = conn.createStatement()) {
+
+            stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            try (ResultSet rs = stmt.executeQuery(sqlVulnerable)) {
+                while (rs.next()) {
+                    Map<String, Object> user = new HashMap<>();
+                    user.put("id", rs.getObject(1));
+                    user.put("username", rs.getString(2));
+                    user.put("password", rs.getString(3));
+                    user.put("role", rs.getString(4));
+                    user.put("ssn", rs.getString(5));
+                    userList.add(user);
+                }
+            }
+```
+**Reemplazalas por** (sin proyectar `password` ni `ssn`):
+```java
+        String sqlVulnerable = "SELECT id, username, role FROM users WHERE username = ?";
+        List<Map<String, Object>> userList = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sqlVulnerable)) {
+
+            stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            stmt.setString(1, username);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> user = new HashMap<>();
+                    user.put("id", rs.getObject(1));
+                    user.put("username", rs.getString(2));
+                    user.put("role", rs.getString(3));
+                    userList.add(user);
+                }
+            }
+```
+
+#### Parche C — Verificador silencioso (`checkUserExists`)
+**Buscá**:
+```java
+        String sqlVuln = "SELECT COUNT(*) FROM users WHERE username = '" + username + "'";
+        Map<String, Object> resp = new HashMap<>();
+        try (Connection conn = databaseInitializer.getReadOnlyConnection();
+             Statement stmt = conn.createStatement()) {
+            stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            try (ResultSet rs = stmt.executeQuery(sqlVuln)) {
+```
+**Reemplazalo por**:
+```java
+        String sqlVuln = "SELECT COUNT(*) FROM users WHERE username = ?";
+        Map<String, Object> resp = new HashMap<>();
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sqlVuln)) {
+            stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            stmt.setString(1, username);
+            try (ResultSet rs = stmt.executeQuery()) {
+```
+Al probar nuevamente los payloads en la interfaz web, verás los avisos verdes de **Inyección bloqueada** / **Consulta segura** / **Blind SQLi neutralizado**.
 
 ---
 
@@ -162,40 +243,44 @@ pstmt.setString(1, username);
 1. **XSS Reflejado (`GET /api/profile/greet?name=...`)**:
    El parámetro `name` se inserta sin escape en la respuesta HTML:
    ```bash
-   curl -i "http://localhost:8080/api/profile/greet?name=%3Cimg%20src%3Dx%20onerror%3D%22alert(window.__SIU_DEMO_SESSION__)%22%3E&mode=vuln"
+   curl -i "http://localhost:8080/api/profile/greet?name=%3Cimg%20src%3Dx%20onerror%3D%22alert(window.__SIU_DEMO_SESSION__)%22%3E"
    ```
    - **Flag Red Team**: `FLAG{UNSL_XSS_DOM_INJECTION_ALERT_2026}`.
 2. **XSS Almacenado (`POST /api/profile/notes` y `GET /api/profile/notes`)**:
-   Las observaciones guardadas en el perfil se renderizan sin sanitizar en el DOM en modo vulnerable. Las notas están aisladas por sesión mediante la cabecera `X-Lab-Session` para no afectar a otros estudiantes.
+   Las observaciones guardadas en el perfil se almacenan sin sanitizar y se renderizan en el DOM. Las notas están aisladas por sesión mediante la cabecera `X-Lab-Session` para no afectar a otros estudiantes.
    - **Flag Red Team**: `FLAG{UNSL_STORED_XSS_PERSISTENT_2026}`.
 
 ### Fase Blue Team — Contención (`ProfileController.java`)
-1. Codificación contextual en servidor con **OWASP Java Encoder** (`Encode.forHtml(name)`) y renderizado seguro con `textContent` en el cliente.
-2. Cabeceras de defensa en profundidad:
-   ```http
-   Content-Security-Policy: default-src 'self'; script-src 'none'; object-src 'none';
-   X-Content-Type-Options: nosniff
+Abrí `src/main/java/edu/unsl/ciberlab/controller/ProfileController.java` y aplicá los 2 parches:
+
+#### Parche A — XSS Reflejado (`greetUser`)
+1. **Buscá** `""".formatted(name, name);` y **reemplazalo por**:
+   ```java
+            """.formatted(Encode.forHtml(name), Encode.forHtml(name));
    ```
-- **Flag Blue Team**: `FLAG{UNSL_CSP_CONTEXTUAL_ENCODING_2026}`.
+2. **Agregá** la cabecera CSP justo después de `HttpHeaders headers = new HttpHeaders();`:
+   ```java
+        headers.set("Content-Security-Policy", "default-src 'self'; script-src 'none'; object-src 'none';");
+        headers.set("X-Content-Type-Options", "nosniff");
+   ```
 
----
-
-## 04 // Día 3 — Competencia CTF (`/ctf.html`)
-
-Cuando el docente habilita la jornada desde **Control docente**, se desbloquea la terminal CTF en `http://localhost:8080/ctf.html` con una cadena progresiva de 6 retos (`/api/ctf/chain`):
-1. `m1-red` (`CWE-22`): Lectura de `storage/confidential/flag.txt`.
-2. `ctf-backup` (`CWE-22`): Lectura del respaldo `storage/confidential/ctf_day3_audit.txt` (`FLAG{UNSL_CTF_DAY3_HIDDEN_BACKUP_2026}`).
-3. `m2-red` (`CWE-89`): Auth Bypass en `/api/users/login` o `/api/users/search`.
-4. `ctf-schema` (`CWE-89`): Extracción de `CTF_DAY3_DB_KEY` en `audit_secrets` (`FLAG{UNSL_CTF_DAY3_SCHEMA_HUNTER_2026}`).
-5. `m3-red` (`CWE-79`): XSS Reflejado en `/api/profile/greet`.
-6. `m1-blue` (`BLUE`): Validación de contención canónica (`mode=safe` devolviendo HTTP `403`).
-
----
-
-## 05 // Verificación automatizada
-
-Antes de dar por finalizada cualquier remediación en los controladores, ejecutá la suite completa de pruebas:
-```bash
-./mvnw clean test
+#### Parche B — XSS Almacenado (`createNote`)
+**Buscá**:
+```java
+        String storedContent = rawContent;
 ```
-Debe pasar el total de aserciones de `CiberlabSecurityTests` (`15/15`).
+**Reemplazalo por**:
+```java
+        String storedContent = Encode.forHtml(rawContent);
+```
+
+Al probar nuevamente en la interfaz web, verás los avisos verdes de **XSS mitigado** y **Observación sanitizada antes de guardar**.
+
+---
+
+## 04 // Verificación automatizada
+
+Para verificar el baseline o correr las pruebas desde Docker:
+```bash
+docker compose --profile dev exec ciberlab-dev mvn clean test
+```

@@ -54,7 +54,6 @@ public class UserController {
     public ResponseEntity<Map<String, Object>> loginUser(@RequestBody Map<String, String> payload) {
         String username = payload.getOrDefault("username", "");
         String password = payload.getOrDefault("password", "");
-        String mode = payload.getOrDefault("mode", "vuln");
 
         if (username.length() > MAX_INPUT_LEN || password.length() > MAX_INPUT_LEN) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -62,10 +61,6 @@ public class UserController {
                     "authenticated", false,
                     "message", "La entrada excede el límite de " + MAX_INPUT_LEN + " caracteres."
             ));
-        }
-
-        if ("safe".equalsIgnoreCase(mode)) {
-            return loginRemediated(username, password);
         }
 
         String sqlVuln = "SELECT id, username, password, role FROM users WHERE username = '"
@@ -121,72 +116,15 @@ public class UserController {
         }
     }
 
-    private ResponseEntity<Map<String, Object>> loginRemediated(String username, String password) {
-        String sqlSafe = "SELECT id, username, role FROM users WHERE username = ? AND password = ?";
-        Map<String, Object> response = new HashMap<>();
-        response.put("mode", "REMEDIATED (PreparedStatement)");
-        response.put("executedQuery", sqlSafe + " [Params bound safely]");
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sqlSafe)) {
-            pstmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
-            pstmt.setString(1, username);
-            pstmt.setString(2, password);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    Map<String, Object> userDto = new HashMap<>();
-                    userDto.put("id", rs.getInt("id"));
-                    userDto.put("username", rs.getString("username"));
-                    userDto.put("role", rs.getString("role"));
-
-                    response.put("status", "SUCCESS");
-                    response.put("authenticated", true);
-                    response.put("bypassed", false);
-                    response.put("user", userDto);
-                    response.put("securityAnalysis", "Seguro: Autenticación validada mediante PreparedStatement parametrizado.");
-                    return ResponseEntity.ok(response);
-                }
-            }
-
-            response.put("status", "AUTH_FAILED");
-            response.put("authenticated", false);
-            response.put("message", "Credenciales inválidas.");
-            response.put("securityAnalysis", "Seguro: La entrada se trató como texto literal sin alterar la consulta SQL.");
-            if (containsSqliPattern(username) || containsSqliPattern(password)) {
-                response.put("blueTeamFlag", "FLAG{UNSL_PREPARED_STATEMENT_DEFENDER_2026}");
-            }
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
-
-        } catch (SQLException e) {
-            log.error("[Purple Team] Error SQL durante login remediado: {}", e.getMessage());
-            response.put("status", "ERROR");
-            response.put("authenticated", false);
-            response.put("errorMessage", e.getMessage());
-            return ResponseEntity.internalServerError().body(response);
-        }
-    }
-
-    private boolean containsSqliPattern(String value) {
-        if (value == null) return false;
-        String lower = value.toLowerCase();
-        return lower.contains("'") || lower.contains("--") || lower.contains("/*") || lower.contains(" or ");
-    }
-
     @GetMapping("/search")
     public ResponseEntity<Map<String, Object>> searchUsers(
-            @RequestParam(name = "username", defaultValue = "") String username,
-            @RequestParam(name = "mode", defaultValue = "vuln") String mode) {
+            @RequestParam(name = "username", defaultValue = "") String username) {
 
         if (username.length() > MAX_INPUT_LEN) {
             return ResponseEntity.badRequest().body(Map.of(
                     "status", "INPUT_TOO_LONG",
                     "message", "La entrada excede el límite de " + MAX_INPUT_LEN + " caracteres."
             ));
-        }
-
-        if ("safe".equalsIgnoreCase(mode)) {
-            return ResponseEntity.ok(searchUsersRemediated(username));
         }
 
         Map<String, Object> response = new HashMap<>();
@@ -247,37 +185,13 @@ public class UserController {
      */
     @GetMapping("/check")
     public ResponseEntity<Map<String, Object>> checkUserExists(
-            @RequestParam(name = "username", defaultValue = "") String username,
-            @RequestParam(name = "mode", defaultValue = "vuln") String mode) {
+            @RequestParam(name = "username", defaultValue = "") String username) {
 
         if (username.length() > MAX_INPUT_LEN) {
             return ResponseEntity.badRequest().body(Map.of(
                     "status", "INPUT_TOO_LONG",
                     "message", "La entrada excede el límite de " + MAX_INPUT_LEN + " caracteres."
             ));
-        }
-
-        if ("safe".equalsIgnoreCase(mode)) {
-            Map<String, Object> safeResp = new HashMap<>();
-            String sqlSafe = "SELECT COUNT(*) FROM users WHERE username = ?";
-            try (Connection conn = dataSource.getConnection();
-                 PreparedStatement pstmt = conn.prepareStatement(sqlSafe)) {
-                pstmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
-                pstmt.setString(1, username);
-                try (ResultSet rs = pstmt.executeQuery()) {
-                    rs.next();
-                    int count = rs.getInt(1);
-                    safeResp.put("status", "SUCCESS");
-                    safeResp.put("mode", "REMEDIATED (PreparedStatement)");
-                    safeResp.put("exists", count > 0);
-                    safeResp.put("blueTeamFlag", "FLAG{UNSL_PREPARED_STATEMENT_DEFENDER_2026}");
-                    return ResponseEntity.ok(safeResp);
-                }
-            } catch (SQLException e) {
-                safeResp.put("status", "ERROR");
-                safeResp.put("errorMessage", e.getMessage());
-                return ResponseEntity.internalServerError().body(safeResp);
-            }
         }
 
         String sqlVuln = "SELECT COUNT(*) FROM users WHERE username = '" + username + "'";
@@ -305,46 +219,5 @@ public class UserController {
             resp.put("errorMessage", e.getMessage());
             return ResponseEntity.badRequest().body(resp);
         }
-    }
-
-    public Map<String, Object> searchUsersRemediated(String username) {
-        Map<String, Object> response = new HashMap<>();
-        List<Map<String, Object>> userList = new ArrayList<>();
-
-        String sqlRemediated = "SELECT id, username, role FROM users WHERE username = ?";
-        log.info("[Purple Team - REMEDIADO] Ejecutando PreparedStatement parametrizado: {}", sqlRemediated);
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sqlRemediated)) {
-
-            pstmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
-            pstmt.setString(1, username);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    Map<String, Object> user = new HashMap<>();
-                    user.put("id", rs.getInt("id"));
-                    user.put("username", rs.getString("username"));
-                    user.put("role", rs.getString("role"));
-                    userList.add(user);
-                }
-            }
-
-            response.put("status", "SUCCESS");
-            response.put("mode", "REMEDIATED (PreparedStatement)");
-            response.put("securityAnalysis", "Seguro: Uso de PreparedStatement. El driver SQL envía la consulta compilada y los parámetros como literales aislados del plano sintáctico.");
-            response.put("parameterBound", username);
-            response.put("executedQuery", sqlRemediated + " [Param 1 = '" + username + "']");
-            response.put("rowCount", userList.size());
-            response.put("users", userList);
-            response.put("blueTeamFlag", "FLAG{UNSL_PREPARED_STATEMENT_DEFENDER_2026}");
-
-        } catch (SQLException e) {
-            log.error("[Purple Team] Error SQL durante ejecución remediada: {}", e.getMessage());
-            response.put("status", "ERROR");
-            response.put("errorMessage", e.getMessage());
-        }
-
-        return response;
     }
 }

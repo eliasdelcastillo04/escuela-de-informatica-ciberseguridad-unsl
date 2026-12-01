@@ -78,15 +78,10 @@ public class FileController {
 
     @GetMapping("/download")
     public ResponseEntity<?> downloadFile(
-            @RequestParam(name = "filename", defaultValue = "") String filename,
-            @RequestParam(name = "mode", defaultValue = "vuln") String mode) {
+            @RequestParam(name = "filename", defaultValue = "") String filename) {
 
         if (filename == null || filename.isBlank()) {
             return ResponseEntity.badRequest().body("Debe especificar un parámetro 'filename'.");
-        }
-
-        if ("safe".equalsIgnoreCase(mode)) {
-            return downloadFileRemediated(filename);
         }
 
         Path storageRoot = getStorageRoot();
@@ -95,6 +90,7 @@ public class FileController {
 
         // Confinamiento de seguridad multi-estudiante: permite escapar de /public/ hacia /confidential/
         // para demostrar CWE-22, pero bloquea salir de storage/ hacia archivos del sistema operativo.
+        // TODO Blue Team: Cambiar storageRoot por publicRoot para bloquear Path Traversal hacia /confidential/
         if (!targetPath.startsWith(storageRoot)) {
             log.warn("[Sandbox CWE-22] Intento de salida fuera de storage/ bloqueado: {}", filename);
             HttpHeaders sandboxHeaders = new HttpHeaders();
@@ -141,66 +137,6 @@ public class FileController {
             log.error("[Purple Team] Error leyendo archivo: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error al leer el archivo solicitado: " + e.getMessage());
-        }
-    }
-
-    public ResponseEntity<?> downloadFileRemediated(String filename) {
-        log.info("[Purple Team - REMEDIADO] Verificando ruta canónica con Path.normalize() y startsWith()");
-
-        Path baseDir = getStorageRoot().resolve("public").toAbsolutePath().normalize();
-        Path targetPath = baseDir.resolve(filename).normalize();
-
-        if (!targetPath.startsWith(baseDir)) {
-            log.warn("[Purple Team - BLOQUEO CWE-22] Path Traversal bloqueado. Base: {} | Destino: {}", baseDir, targetPath);
-
-            HttpHeaders blockedHeaders = new HttpHeaders();
-            blockedHeaders.set("X-PurpleTeam-Mode", "REMEDIATED (CWE-22 Blocked)");
-            blockedHeaders.set("X-PurpleTeam-Base-Dir", baseDir.toString());
-            blockedHeaders.set("X-PurpleTeam-Resolved-Path", targetPath.toString());
-            blockedHeaders.set("X-PurpleTeam-Access-Allowed", "false");
-            blockedHeaders.set("X-PurpleTeam-Blue-Flag", "FLAG{UNSL_CANONICAL_PATH_BOUNDARY_2026}");
-
-            Map<String, Object> errorPayload = new HashMap<>();
-            errorPayload.put("error", "ACCESO DENEGADO (CWE-22)");
-            errorPayload.put("securityReason", "La ruta resuelta ('" + targetPath + "') intenta salir del directorio base permitido ('" + baseDir + "').");
-            errorPayload.put("remediationRule", "targetPath.startsWith(baseDirectory) == false -> HTTP 403 Forbidden");
-            errorPayload.put("blueTeamFlag", "FLAG{UNSL_CANONICAL_PATH_BOUNDARY_2026}");
-
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .headers(blockedHeaders)
-                    .body(errorPayload);
-        }
-
-        if (!Files.exists(targetPath) || !Files.isRegularFile(targetPath)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Archivo no encontrado dentro del directorio público: " + filename);
-        }
-
-        try {
-            if (Files.size(targetPath) > MAX_FILE_SIZE_BYTES) {
-                return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                        .body("Archivo excede el límite permitido de 64 KB.");
-            }
-
-            byte[] fileBytes = Files.readAllBytes(targetPath);
-            Resource resource = new ByteArrayResource(fileBytes);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.TEXT_PLAIN);
-            headers.setContentDispositionFormData("attachment", targetPath.getFileName().toString());
-            headers.set("X-PurpleTeam-Mode", "REMEDIATED (CWE-22 Mitigated)");
-            headers.set("X-PurpleTeam-Base-Dir", baseDir.toString());
-            headers.set("X-PurpleTeam-Resolved-Path", targetPath.toString());
-            headers.set("X-PurpleTeam-Access-Allowed", "true");
-
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .body(resource);
-
-        } catch (IOException e) {
-            log.error("[Purple Team] Error leyendo archivo seguro: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error al leer archivo: " + e.getMessage());
         }
     }
 }
