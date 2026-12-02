@@ -177,7 +177,7 @@ public class ProfileController {
         response.put("filtered", wasFilteredByBlacklist);
         response.put("storedContent", storedContent);
 
-        if (containsXssPayload(storedContent)) {
+        if (!properlySanitized && containsXssPayload(storedContent)) {
             response.put("redTeamFlag", "FLAG{UNSL_STORED_XSS_PERSISTENT_2026}");
         }
 
