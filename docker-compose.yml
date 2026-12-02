@@ -27,7 +27,7 @@ services:
       start_period: 25s
 
   # Modo desarrollo local con Docker (sin instalar JDK/Maven en el host)
-  # Uso: docker compose --profile dev up
+  # Uso: docker compose --profile dev up ciberlab-dev
   ciberlab-dev:
     image: maven:3.9.9-eclipse-temurin-17
     container_name: ciberlab_purple_team_dev
