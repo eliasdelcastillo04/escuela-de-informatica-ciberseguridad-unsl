@@ -305,7 +305,7 @@ Al probar nuevamente en la interfaz web, verás los avisos verdes de **XSS mitig
 
 ---
 
-## 04 // Chuleta rápida de comandos `curl` (Todos los ataques)
+## 04 //  Comandos `curl` (Todos los ataques)
 
 ### Módulo 1 — Path Traversal (`CWE-22`)
 ```bash
