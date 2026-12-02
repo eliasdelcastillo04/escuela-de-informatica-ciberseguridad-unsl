@@ -1305,8 +1305,8 @@ headers.set("Content-Security-Policy",
           ],
           2: [
             'Pista 1: El filtro de lista negra reemplaza <script, <img y onerror por [filtrado], pero deja pasar otras etiquetas HTML.',
-            'Pista 2: Prueba etiquetas alternativas como <svg> o <details open> con manejadores de eventos como onload u ontoggle.',
-            'Pista 3: Guarda <svg onload="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')">, recarga para verificar la persistencia y luego parcha ProfileController.java.'
+            'Pista 2: Prueba etiquetas alternativas como <details open> con el evento ontoggle, o <video><source> con otro manejador.',
+            'Pista 3: Guarda <details open ontoggle="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')">, toca Recargar para verificar la persistencia y luego parcha ProfileController.java.'
           ]
         }
       }
