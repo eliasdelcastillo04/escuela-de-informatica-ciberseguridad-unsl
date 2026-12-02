@@ -11,50 +11,60 @@ El laboratorio sigue una metodología **Purple Team**:
 ## 00 // Puesta en marcha del entorno
 
 ### Opción A: Docker Compose en tu máquina (recomendada)
-Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás instalar JDK ni Maven en tu computadora):
+Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás instalar JDK ni Maven en tu computadora).
 
-> **Antes de empezar:** asegurate de que **Docker Desktop** esté abierto y listo (macOS/Windows; si ves `Cannot connect to the Docker daemon`, abrilo o ejecutá `open -a Docker` en macOS) o que el servicio esté activo en Linux (`sudo systemctl start docker`). En Linux, si tu usuario no pertenece al grupo `docker`, anteponé `sudo` a los comandos `docker compose`.
+> **Antes de empezar:** asegurate de que **Docker Desktop** esté abierto y listo (macOS/Windows) o que el servicio esté activo en Linux (`sudo systemctl start docker`). En Linux, si tu usuario no pertenece al grupo `docker`, anteponé `sudo` a todos los comandos `docker` / `docker compose`.
 
-1. **Clonar el repositorio**:
+1. **Clonar el repositorio y entrar a la carpeta**:
    ```bash
    git clone https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl.git
    cd escuela-de-informatica-ciberseguridad-unsl
    ```
 
-2. **Modificar el código y probar en vivo (modo desarrollo)**:
-   Monta tu carpeta local dentro del contenedor con recarga automática (`spring-boot-devtools`):
+2. **Levantar el laboratorio (Terminal 1)**:
    ```bash
-   # Asegurate de detener cualquier contenedor previo (incluyendo el perfil dev)
-   docker compose --profile dev down
-
-   # Levantar solo el servidor en modo dev (puerto 8080)
    docker compose --profile dev up ciberlab-dev
    ```
-   - Abrí `http://localhost:8080` en tu navegador.
-   - Después de guardar cambios en los controladores dentro de `src/main/java/edu/unsl/ciberlab/controller/`:
-     - `src/main/java/edu/unsl/ciberlab/controller/FileController.java` (CWE-22: Path Traversal)
-     - `src/main/java/edu/unsl/ciberlab/controller/UserController.java` (CWE-89: SQL Injection)
-     - `src/main/java/edu/unsl/ciberlab/controller/ProfileController.java` (CWE-79: XSS)
-   - Recompilá los `.java` desde **otra terminal** para que `spring-boot-devtools` recargue la app al instante (sin bajar Docker):
-     ```bash
-     docker compose --profile dev exec ciberlab-dev mvn compile
-     ```
-   - Para validar tus cambios con la suite de pruebas (en esa misma terminal):
-     ```bash
-     docker compose --profile dev exec ciberlab-dev mvn test
-     ```
+   - La primera vez tarda ~1 minuto mientras descarga las dependencias.
+   - Esperá hasta ver el mensaje **`Started CiberlabApplication`** en la consola.
+   - **Dejá esta terminal abierta** (muestra los logs en vivo; si la cerrás, se apaga el servidor) y abrí `http://localhost:8080` en tu navegador.
 
-3. **Desplegar el contenedor compilado con tus cambios**:
+3. **Aplicar tus cambios Blue Team y probar (Terminal 2)**:
+   Cada vez que guardes cambios en los controladores dentro de `src/main/java/edu/unsl/ciberlab/controller/`:
+   - `FileController.java` (CWE-22: Path Traversal)
+   - `UserController.java` (CWE-89: SQL Injection)
+   - `ProfileController.java` (CWE-79: XSS)
+
+   Abrí una **segunda terminal**, entrá a la misma carpeta del proyecto y recompilá para que el servidor recargue en segundos (sin bajar Docker):
    ```bash
+   cd escuela-de-informatica-ciberseguridad-unsl
 
-   # Detener modo dev (si estaba corriendo), recompilar el JAR y levantar en segundo plano
-   docker compose --profile dev down
-   docker compose up --build -d
+   # Recompilar tus cambios .java y recargar el servidor automáticamente
+   docker compose --profile dev exec ciberlab-dev mvn compile
 
-   # Ver logs en tiempo real / detener (siempre con --profile dev para evitar contenedores huérfanos)
-   docker compose logs -f
+   # Correr la suite de pruebas automatizadas
+   docker compose --profile dev exec ciberlab-dev mvn test
+   ```
+
+4. **Apagar el laboratorio al terminar**:
+   Presioná `Ctrl + C` en la Terminal 1 y limpiá el entorno con:
+   ```bash
    docker compose --profile dev down
    ```
+
+> **Solución rápida de errores comunes con Docker:**
+> - `Cannot connect to the Docker daemon`: Docker no está iniciado. Abrí **Docker Desktop** (en macOS podés correr `open -a Docker`) o en Linux `sudo systemctl start docker`.
+> - `no configuration file provided`: no estás dentro de la carpeta del proyecto. Ejecutá `cd escuela-de-informatica-ciberseguridad-unsl`.
+> - `Conflict. The container name ... is already in use`: quedó un contenedor viejo activo. Borralo con `docker rm -f ciberlab_purple_team ciberlab_purple_team_dev` y volvé a ejecutar el paso 2.
+
+*(Opcional — solo si querés construir el contenedor compilado final en segundo plano:)*
+```bash
+docker compose --profile dev down
+docker compose up --build -d
+# Ver logs / detener:
+docker compose logs -f
+docker compose --profile dev down
+```
 
 ### Opción B: Ejecución nativa o GitHub Codespaces
 - **Nativo (JDK 17+)**:
