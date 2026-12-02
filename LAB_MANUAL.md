@@ -13,6 +13,8 @@ El laboratorio sigue una metodología **Purple Team**:
 ### Opción A: Docker Compose en tu máquina (recomendada)
 Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás instalar JDK ni Maven en tu computadora):
 
+> **Antes de empezar:** asegurate de que **Docker Desktop** esté abierto y listo (macOS/Windows; si ves `Cannot connect to the Docker daemon`, abrilo o ejecutá `open -a Docker` en macOS) o que el servicio esté activo en Linux (`sudo systemctl start docker`). En Linux, si tu usuario no pertenece al grupo `docker`, anteponé `sudo` a los comandos `docker compose`.
+
 1. **Clonar el repositorio**:
    ```bash
    git clone https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl.git
