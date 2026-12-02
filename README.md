@@ -19,7 +19,7 @@ El entorno está diseñado para ejecutarse en **GitHub Codespaces** o de forma l
    - Remediación en `UserController.java` con `PreparedStatement`.
 3. **Mi Perfil (`CWE-79` — Cross-Site Scripting)**:
    - **XSS Reflejado (`GET /api/profile/greet`)**: Ejecución en el DOM sin escape ni CSP.
-   - **XSS Almacenado (`POST /api/profile/notes`)**: Persistencia en H2 aislada por `X-Lab-Session`.
+   - **XSS Almacenado (`POST /api/profile/notes`)**: Filtro ingenuo de lista negra (`<script`, `<img`, `onerror` → `[filtrado]`) evadible con `<svg onload=...>` o `<details open ontoggle=...>`; persistencia en H2 aislada por `X-Lab-Session`.
    - Remediación en `ProfileController.java` con OWASP Java Encoder (`Encode.forHtml()`) y `Content-Security-Policy`.
 
 ---
