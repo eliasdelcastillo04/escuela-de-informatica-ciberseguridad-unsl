@@ -1648,7 +1648,7 @@ headers.set("Content-Security-Policy",
         const res = await fetch('/api/profile/notes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Lab-Session': sessionId },
-          body: JSON.stringify({ author: studentAlias || 'Alumno UNSL', content })
+          body: JSON.stringify({ author: sessionId || 'Alumno UNSL', content })
         });
         const data = await res.json();
         input.value = '';
