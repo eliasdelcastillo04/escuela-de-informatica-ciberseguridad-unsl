@@ -69,7 +69,7 @@ Accede a `http://localhost:8080`.
 - `GET /api/users/search?username=...&mode=vuln|safe` — Buscador del directorio (`UNION SELECT`).
 - `GET /api/users/check?username=...&mode=vuln|safe` — Verificador booleano (`Blind SQLi`).
 - `GET /api/profile/greet?name=...&mode=vuln|safe` — Saludo HTML (`Reflected XSS`).
-- `GET /api/profile/notes` / `POST /api/profile/notes` / `DELETE /api/profile/notes` — Notas (`Stored XSS`).
+- `GET /api/profile/notes` / `POST /api/profile/notes` / `DELETE /api/profile/notes` — Notas (`Stored XSS` con filtro blacklist evadible).
 - `GET /api/quiz/{moduleId}` / `POST /api/quiz/submit` — Cuestionarios (`m1`, `m2`, `m3`).
 
 ---
@@ -79,4 +79,4 @@ Accede a `http://localhost:8080`.
 ```bash
 ./mvnw clean test
 ```
-Suite de **12 pruebas** de seguridad (Red Team, Blue Team, Sandbox `storage/`, Read-Only H2 `CIBERLAB_RO`, aislamiento XSS por sesión, cuestionarios, `/h2-console` deshabilitada y `RateLimitFilter`).
+Suite de **11 pruebas** de seguridad (Red Team, Blue Team, Sandbox `storage/`, Read-Only H2 `CIBERLAB_RO`, filtro blacklist y aislamiento XSS por sesión, cuestionarios, `/h2-console` deshabilitada y `RateLimitFilter`).
