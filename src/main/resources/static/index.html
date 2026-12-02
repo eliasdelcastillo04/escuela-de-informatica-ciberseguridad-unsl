@@ -1465,12 +1465,12 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
           1: [
             'Pista 1: Si la vista devuelve tu texto como HTML sin escapar < ni >, el navegador interpretará etiquetas inyectadas.',
             'Pista 2: Prueba una etiqueta de imagen rota con evento onerror, como <img src=x onerror="...">.',
-            'Pista 3: Envía <img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')"> y luego parcha ProfileController.java.'
+            'Pista 3: Envía <img src=x onerror="alert(window.__SIU_DEMO_SESSION__)"> y luego parcha ProfileController.java.'
           ],
           2: [
             'Pista 1: El filtro de lista negra reemplaza <script, <img y onerror por [filtrado], pero deja pasar otras etiquetas HTML.',
-            'Pista 2: Prueba etiquetas alternativas como <details open> con el evento ontoggle, o <video><source> con otro manejador.',
-            'Pista 3: Guarda <details open ontoggle="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')">, toca Recargar para verificar la persistencia y luego parcha ProfileController.java.'
+            'Pista 2: Prueba etiquetas alternativas como <details open> con el evento ontoggle, o <svg> con onload.',
+            'Pista 3: Guarda <details open ontoggle="alert(\'XSS\')">, toca Recargar para verificar la persistencia y luego parcha ProfileController.java.'
           ]
         }
       }
@@ -1824,7 +1824,13 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
         if (mitigated) alertHtml = `<div class="notice notice-safe"><strong>XSS mitigado (escape contextual / CSP)</strong>${blueFlag ? `<br>Bandera: <code>${escapeHtml(blueFlag)}</code>` : ''}</div>`;
         else if (redFlag) alertHtml = `<div class="notice notice-info"><strong>XSS reflejado detectado</strong><br>Bandera: <code>${escapeHtml(redFlag)}</code></div>`;
 
-        preview.innerHTML = alertHtml + `<iframe sandbox="allow-scripts allow-modals" title="Vista previa del perfil" style="width:100%; height:240px; border:1px solid var(--border); border-radius:6px; margin-top:1rem; background:#fff;" srcdoc="${htmlBody.replace(/"/g, '&quot;')}"></iframe>`;
+        preview.innerHTML = alertHtml;
+        const iframe = document.createElement('iframe');
+        iframe.setAttribute('sandbox', 'allow-scripts allow-modals');
+        iframe.title = 'Vista previa del perfil';
+        iframe.style.cssText = 'width:100%; height:240px; border:1px solid var(--border); border-radius:6px; margin-top:1rem; background:#fff;';
+        iframe.src = `${url}&_t=${Date.now()}`;
+        preview.appendChild(iframe);
       } catch (err) {
         preview.innerHTML = `<div class="notice notice-vuln">Error: ${escapeHtml(err.message)}</div>`;
       }

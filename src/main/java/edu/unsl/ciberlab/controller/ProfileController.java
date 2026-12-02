@@ -154,7 +154,7 @@ public class ProfileController {
         // Filtro de lista negra INTENCIONALMENTE INSUFICIENTE: bloquea <script, <img y onerror,
         // pero deja pasar otras etiquetas con manejadores de eventos (ej. <svg onload=...> o <details open ontoggle=...>).
         String storedContent = naiveBlacklistFilter(rawContent);
-        boolean wasFilteredByBlacklist = !storedContent.equals(rawContent);
+        boolean wasFilteredByBlacklist = storedContent.contains("[filtrado]");
         String nowTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         jdbcTemplate.update(

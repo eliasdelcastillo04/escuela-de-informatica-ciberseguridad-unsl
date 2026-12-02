@@ -22,8 +22,8 @@ Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás inst
 2. **Modificar el código y probar en vivo (modo desarrollo)**:
    Monta tu carpeta local dentro del contenedor con recarga automática (`spring-boot-devtools`):
    ```bash
-   # Asegurate de detener el contenedor estándar si estaba corriendo
-   docker compose down
+   # Asegurate de detener cualquier contenedor previo (incluyendo el perfil dev)
+   docker compose --profile dev down
 
    # Levantar solo el servidor en modo dev (puerto 8080)
    docker compose --profile dev up ciberlab-dev
@@ -45,9 +45,9 @@ Requiere **Docker Desktop** o **Docker Engine + Compose v2** (no necesitás inst
    docker compose --profile dev down
    docker compose up --build -d
 
-   # Ver logs en tiempo real / detener
+   # Ver logs en tiempo real / detener (siempre con --profile dev para evitar contenedores huérfanos)
    docker compose logs -f
-   docker compose down
+   docker compose --profile dev down
    ```
 
 ### Opción B: Ejecución nativa o GitHub Codespaces
@@ -265,7 +265,7 @@ Al probar nuevamente los payloads en la interfaz web, verás los avisos verdes d
    curl -s -X POST "http://localhost:8080/api/profile/notes" \
      -H "Content-Type: application/json" \
      -H "X-Lab-Session: mi-sesion" \
-     -d '{"author":"Alumno UNSL","content":"<details open ontoggle=\"alert(window.__SIU_DEMO_SESSION__ || '\''XSS'\'')\">"}'
+     -d '{"author":"Alumno UNSL","content":"<details open ontoggle=\"alert('\''XSS'\'')\">"}'
 
    # Verificar que quedó almacenado en el servidor
    curl -s "http://localhost:8080/api/profile/notes" \
@@ -301,7 +301,7 @@ Abrí `src/main/java/edu/unsl/ciberlab/controller/ProfileController.java` y apli
         String storedContent = Encode.forHtml(rawContent);
 ```
 
-Al probar nuevamente en la interfaz web, verás los avisos verdes de **XSS mitigado** y **Observación sanitizada antes de guardar**.
+Al probar nuevamente en la interfaz web, verás los avisos verdes de **XSS mitigado** y **Observación sanitizada antes de guardar**. Luego, hacé clic en el botón **Verificar código** (arriba del panel) para comprobar que **M3: CWE-79** pasa a estado **parcheado**.
 
 ---
 
@@ -344,7 +344,7 @@ curl -i --get "http://localhost:8080/api/profile/greet" \
 curl -s -X POST "http://localhost:8080/api/profile/notes" \
   -H "Content-Type: application/json" \
   -H "X-Lab-Session: mi-sesion" \
-  -d '{"author":"Alumno UNSL","content":"<details open ontoggle=\"alert(window.__SIU_DEMO_SESSION__ || '\''XSS'\'')\">"}'
+  -d '{"author":"Alumno UNSL","content":"<details open ontoggle=\"alert('\''XSS'\'')\">"}'
 
 # 3. Verificar que el payload quedó almacenado en el servidor
 # (Si guardaste desde la web, reemplazá "mi-sesion" por el valor de localStorage.getItem('unsl_session_id'))
