@@ -98,8 +98,16 @@ public class ProfileController {
             @RequestHeader(value = "X-Lab-Session", required = false, defaultValue = "default") String sessionId) {
 
         String cleanSession = normalizeSessionId(sessionId);
-        List<Map<String, Object>> notes = jdbcTemplate.queryForList(
+        List<Map<String, Object>> notes = jdbcTemplate.query(
                 "SELECT id, author, content, created_at FROM profile_notes WHERE session_id = ? ORDER BY id ASC",
+                (rs, rowNum) -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("id", rs.getInt("id"));
+                    row.put("author", rs.getString("author"));
+                    row.put("content", rs.getString("content"));
+                    row.put("created_at", rs.getString("created_at"));
+                    return row;
+                },
                 cleanSession
         );
 

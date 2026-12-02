@@ -74,11 +74,11 @@ public class QuizController {
                             "m3-q1",
                             "¿Cuál es la diferencia principal entre XSS Reflejado y XSS Almacenado?",
                             List.of(
-                                    "El XSS Reflejado solo afecta a servidores Linux",
-                                    "El XSS Almacenado persiste en el servidor (BD/archivos) y afecta a cada usuario que cargue el recurso",
-                                    "El XSS Almacenado no requiere navegador para ejecutarse"
+                                    "El XSS Reflejado se ejecuta directamente desde una solicitud y el Almacenado queda guardado en el servidor.",
+                                    "El XSS Reflejado afecta únicamente al administrador y el Almacenado a todos los usuarios.",
+                                    "El XSS Reflejado modifica la base de datos y el Almacenado modifica el navegador."
                             ),
-                            1,
+                            0,
                             "Al guardarse en BD o archivos del servidor, cualquier docente o alumno que consulte el perfil recibe el payload sin necesidad de un enlace manipulado."
                     ),
                     new QuizQuestion(

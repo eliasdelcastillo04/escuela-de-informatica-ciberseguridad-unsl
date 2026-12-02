@@ -1150,13 +1150,13 @@ ResultSet rs = ps.executeQuery();</pre>
         <!-- M3 STEP 1: XSS REFLEJADO -->
         <div id="m3-s1" class="step-panel">
           <h2 class="step-heading">Saludo de constancia (XSS reflejado)</h2>
-          <p class="step-intro">El servidor genera HTML con tu nombre en <code>/api/profile/greet</code>. En Modo vulnerable expone un token de sesión simulado en el DOM y omite cabeceras CSP.</p>
+          <p class="step-intro">Tu nombre se refleja directamente en el HTML devuelto por <code>/api/profile/greet</code> sin codificación de salida. Objetivo: inyecta un payload para ejecutar JavaScript en el navegador, leer el token de sesión simulado (<code>window.__SIU_DEMO_SESSION__</code>) y capturar la bandera.</p>
 
           <form class="form-stack" onsubmit="handleXssReflected(event)">
             <div class="field">
               <label for="xssNameInput" class="field-label">Nombre para la vista</label>
               <input id="xssNameInput" name="name" type="text" class="form-control"
-                     placeholder='Ej: &lt;img src=x onerror="alert(window.__SIU_DEMO_SESSION__)"&gt;'
+                     placeholder="Ej: Sofía Martínez"
                      autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
             </div>
             <div>
@@ -1179,13 +1179,13 @@ ResultSet rs = ps.executeQuery();</pre>
         <!-- M3 STEP 2: XSS ALMACENADO -->
         <div id="m3-s2" class="step-panel" hidden>
           <h2 class="step-heading">Observaciones académicas (XSS almacenado)</h2>
-          <p class="step-intro">Tus notas persisten en H2 aisladas por tu sesión de laboratorio (<code>X-Lab-Session</code>) para no interferir con otros compañeros de la sala.</p>
+          <p class="step-intro">Las observaciones se guardan en el servidor y se renderizan como HTML sin escapar cada vez que se carga la página. El backend aplica una lista negra básica que reemplaza <code>&lt;script</code>, <code>&lt;img</code> y <code>onerror</code> por <code>[filtrado]</code>. Objetivo: evade el filtro usando otra etiqueta HTML con evento para guardar un XSS persistente que se ejecute al recargar.</p>
 
           <form class="form-stack" onsubmit="handleXssStored(event)">
             <div class="field">
               <label for="xssStoredInput" class="field-label">Nueva observación académica</label>
               <input id="xssStoredInput" name="content" type="text" class="form-control"
-                     placeholder="Escribe una observación o payload HTML..."
+                     placeholder="Ej: Solicito revisión del primer parcial"
                      autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required>
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
@@ -1297,11 +1297,18 @@ headers.set("Content-Security-Policy",
         ]
       },
       m3: {
-        hints: [
-          'Pista 1: Si la vista devuelve tu texto como HTML sin escapar < ni >, el navegador interpretará etiquetas inyectadas.',
-          'Pista 2: Prueba una etiqueta de imagen rota con evento onerror, como <img src=x onerror="...">.',
-          'Pista 3: Envía <img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')"> y luego parcha ProfileController.java.'
-        ]
+        stepHints: {
+          1: [
+            'Pista 1: Si la vista devuelve tu texto como HTML sin escapar < ni >, el navegador interpretará etiquetas inyectadas.',
+            'Pista 2: Prueba una etiqueta de imagen rota con evento onerror, como <img src=x onerror="...">.',
+            'Pista 3: Envía <img src=x onerror="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')"> y luego parcha ProfileController.java.'
+          ],
+          2: [
+            'Pista 1: El filtro de lista negra reemplaza <script, <img y onerror por [filtrado], pero deja pasar otras etiquetas HTML.',
+            'Pista 2: Prueba etiquetas alternativas como <svg> o <details open> con manejadores de eventos como onload u ontoggle.',
+            'Pista 3: Guarda <svg onload="alert(window.__SIU_DEMO_SESSION__ || \'XSS\')">, recarga para verificar la persistencia y luego parcha ProfileController.java.'
+          ]
+        }
       }
     };
 
@@ -1358,23 +1365,44 @@ headers.set("Content-Security-Policy",
       if (toolbar) toolbar.hidden = isReviewStep;
 
       if (mod === 'm3' && stepNum === 2) loadStoredNotes();
+      syncModuleHintsUI(mod);
+    }
+
+    function getHintState(mod) {
+      const meta = MODULE_META[mod];
+      if (meta?.stepHints) {
+        const step = currentStepByModule[mod] || 1;
+        return { key: `${mod}-s${step}`, hints: meta.stepHints[step] || [] };
+      }
+      return { key: mod, hints: meta?.hints || [] };
+    }
+
+    function syncModuleHintsUI(mod) {
+      const { key, hints } = getHintState(mod);
+      const level = hintLevelByModule[key] || 0;
+      const box = document.getElementById(`hintBox-${mod}`);
+      const btn = document.getElementById(`hintBtn-${mod}`);
+      if (box) {
+        if (level > 0 && hints.length > 0) {
+          box.hidden = false;
+          box.innerHTML = hints.slice(0, level).map(h => `<div>${escapeHtml(h)}</div>`).join('');
+        } else {
+          box.hidden = true;
+          box.innerHTML = '';
+        }
+      }
+      if (btn && hints.length > 0) {
+        btn.textContent = level < hints.length ? `Pedir pista (${level}/${hints.length})` : `Pistas visibles (${level}/${hints.length})`;
+      }
     }
 
     function revealModuleHint(mod) {
-      const hints = MODULE_META[mod]?.hints || [];
-      if (hintLevelByModule[mod] < hints.length) {
-        hintLevelByModule[mod]++;
+      const { key, hints } = getHintState(mod);
+      const current = hintLevelByModule[key] || 0;
+      if (current < hints.length) {
+        hintLevelByModule[key] = current + 1;
       }
-      const level = hintLevelByModule[mod];
-      const box = document.getElementById(`hintBox-${mod}`);
-      const btn = document.getElementById(`hintBtn-${mod}`);
-      if (level > 0) {
-        box.hidden = false;
-        box.innerHTML = hints.slice(0, level).map(h => `<div>${escapeHtml(h)}</div>`).join('');
-      }
-      if (btn) {
-        btn.textContent = level < hints.length ? `Pedir pista (${level}/${hints.length})` : `Pistas visibles (${level}/${hints.length})`;
-      }
+      syncModuleHintsUI(mod);
     }
 
     function renderDemoButtons() {
@@ -1682,13 +1710,17 @@ headers.set("Content-Security-Policy",
         }
         wall.innerHTML = '';
         data.notes.forEach(n => {
+          const author = n.author ?? n.AUTHOR ?? 'Alumno UNSL';
+          const createdAt = n.created_at ?? n.CREATED_AT ?? '';
+          const content = n.content ?? n.CONTENT ?? '';
+
           const item = document.createElement('div');
           item.className = 'note-item';
           const meta = document.createElement('div');
           meta.className = 'note-meta';
-          meta.textContent = `${n.author} (${n.created_at})`;
+          meta.textContent = createdAt ? `${author} (${createdAt})` : author;
           const body = document.createElement('div');
-          body.innerHTML = n.content;
+          body.innerHTML = content;
           item.appendChild(meta);
           item.appendChild(body);
           wall.appendChild(item);
