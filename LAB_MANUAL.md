@@ -77,7 +77,7 @@ GET /api/files/download?filename=politica_seguridad.txt
 ```
 En `FileController.java`, el servidor resuelve `filename` sobre `storage/public/` pero solo valida que no salga de `storage/`, permitiendo escapar hacia `storage/confidential/`.
 
-- **Objetivo del ataque**: Manipular el parámetro `filename` con secuencias `../` para salir de `storage/public/`, leer el archivo confidencial `storage/confidential/flag.txt` y obtener la flag junto con las pistas internas de los siguientes módulos.
+- **Objetivo del ataque**: Manipular el parámetro `filename` con secuencias `../` para salir de `storage/public/`, leer el archivo confidencial `confidential/flag.txt` y obtener la flag junto con las pistas internas de los siguientes módulos.
 
 ### Fase Red Team — Escape de directorio
 1. Usá secuencias relativas `../` para salir de `storage/public/` y leer `storage/confidential/flag.txt`:
