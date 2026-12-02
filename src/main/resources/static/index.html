@@ -612,8 +612,46 @@
     .diff-pane pre {
       margin: 0.6rem 0 0;
       color: var(--text-primary);
+      font-size: 0.8rem;
+      line-height: 1.45;
       white-space: pre-wrap;
       word-break: break-word;
+    }
+
+    .patch-section {
+      margin-top: 1.25rem;
+    }
+
+    .patch-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0 0 0.35rem;
+    }
+
+    .diff-pane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .copy-btn {
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.25rem 0.6rem;
+      border-radius: 5px;
+      border: 1px solid var(--safe-border);
+      background: #ffffff;
+      color: var(--safe-text, #166534);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      background: #dcfce7;
     }
 
     /* TABLA RESPONSIVE */
@@ -917,22 +955,22 @@
         <!-- M1 STEP 2 -->
         <div id="m1-s2" class="step-panel" hidden>
           <h2 class="step-heading">Análisis de código: antes y después</h2>
-          <p class="step-intro">Compara la concatenación vulnerable frente a la validación canónica en <code>FileController.java</code>. Edita el método en tu Codespace, guarda el archivo para que recargue automáticamente y vuelve al Paso 1 para verificar el bloqueo HTTP 403.</p>
+          <p class="step-intro">En <code>src/main/java/edu/unsl/ciberlab/controller/FileController.java</code> (método <code>downloadFile</code>), reemplaza la validación contra <code>storageRoot</code> por <code>publicRoot</code>. Guarda el archivo para recargar y vuelve al Paso 1 para verificar el bloqueo HTTP 403.</p>
 
-          <div class="diff-grid">
-            <div class="diff-pane vuln">
-              <strong>Vulnerable (sin frontera de directorio)</strong>
-              <pre>Path publicRoot = storageRoot.resolve("public");
-Path target = publicRoot.resolve(filename).normalize();
-// "../confidential/flag.txt" escapa de public/</pre>
-            </div>
-            <div class="diff-pane safe">
-              <strong>Remediado (normalización + startsWith)</strong>
-              <pre>Path baseDir = storageRoot.resolve("public").toAbsolutePath().normalize();
-Path target = baseDir.resolve(filename).normalize();
-if (!target.startsWith(baseDir)) {
-  return ResponseEntity.status(403).build();
-}</pre>
+          <div class="patch-section">
+            <h3 class="patch-title">Parche — Contención de directorio (<code>downloadFile</code>)</h3>
+            <div class="diff-grid">
+              <div class="diff-pane vuln">
+                <strong>Vulnerable (sin frontera de <code>public/</code>)</strong>
+                <pre>if (!targetPath.startsWith(storageRoot)) {</pre>
+              </div>
+              <div class="diff-pane safe">
+                <div class="diff-pane-header">
+                  <strong>Remediado (frontera en <code>publicRoot</code>)</strong>
+                  <button type="button" class="copy-btn" onclick="copyPatchCode(this)">Copiar</button>
+                </div>
+                <pre>if (!targetPath.startsWith(publicRoot)) {</pre>
+              </div>
             </div>
           </div>
 
@@ -1093,21 +1131,121 @@ if (!target.startsWith(baseDir)) {
         <!-- M2 STEP 4: CÓDIGO Y CUESTIONARIO (DÍA 2) -->
         <div id="m2-s4" class="step-panel" hidden>
           <h2 class="step-heading">Blindaje con PreparedStatement y cuestionario</h2>
-          <p class="step-intro">Observa cómo <code>PreparedStatement</code> separa la estructura SQL compilada de los datos enviados por el usuario en <code>UserController.java</code>.</p>
+          <p class="step-intro">En <code>src/main/java/edu/unsl/ciberlab/controller/UserController.java</code>, reemplaza la consulta concatenada y <code>Statement</code> por <code>PreparedStatement</code> en los 3 métodos.</p>
 
-          <div class="diff-grid">
-            <div class="diff-pane vuln">
-              <strong>Vulnerable (concatenación directa)</strong>
-              <pre>String sql = "SELECT id, username, role FROM users "
-  + "WHERE username = '" + username + "'";
-ResultSet rs = stmt.executeQuery(sql);</pre>
+          <div class="patch-section">
+            <h3 class="patch-title">Parche A — Login (<code>loginUser</code>, Paso 1)</h3>
+            <div class="diff-grid">
+              <div class="diff-pane vuln">
+                <strong>Vulnerable (concatenación directa)</strong>
+                <pre>String sqlVuln = "SELECT id, username, password, role FROM users WHERE username = '"
+        + username + "' AND password = '" + password + "'";
+log.warn("[Purple Team - ALERTA CWE-89 LOGIN] Ejecutando login vulnerable (RO): {}", sqlVuln);
+
+Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();
+response.put("mode", "VULNERABLE (CWE-89)");
+response.put("executedQuery", sqlVuln);
+
+try (Connection conn = databaseInitializer.getReadOnlyConnection();
+     Statement stmt = conn.createStatement()) {
+    stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+    try (ResultSet rs = stmt.executeQuery(sqlVuln)) {</pre>
+              </div>
+              <div class="diff-pane safe">
+                <div class="diff-pane-header">
+                  <strong>Remediado (PreparedStatement)</strong>
+                  <button type="button" class="copy-btn" onclick="copyPatchCode(this)">Copiar</button>
+                </div>
+                <pre>String sqlVuln = "SELECT id, username, password, role FROM users WHERE username = ? AND password = ?";
+Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();
+response.put("mode", "REMEDIATED (PreparedStatement)");
+response.put("executedQuery", sqlVuln);
+
+try (Connection conn = dataSource.getConnection();
+     PreparedStatement stmt = conn.prepareStatement(sqlVuln)) {
+    stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+    stmt.setString(1, username);
+    stmt.setString(2, password);
+    try (ResultSet rs = stmt.executeQuery()) {</pre>
+              </div>
             </div>
-            <div class="diff-pane safe">
-              <strong>Remediado (PreparedStatement)</strong>
-              <pre>String sql = "SELECT id, username, role FROM users WHERE username = ?";
-PreparedStatement ps = conn.prepareStatement(sql);
-ps.setString(1, username);
-ResultSet rs = ps.executeQuery();</pre>
+          </div>
+
+          <div class="patch-section">
+            <h3 class="patch-title">Parche B — Buscador (<code>searchUsers</code>, Paso 2)</h3>
+            <div class="diff-grid">
+              <div class="diff-pane vuln">
+                <strong>Vulnerable (concatenación + columnas sensibles)</strong>
+                <pre>String sqlVulnerable = "SELECT id, username, password, role, ssn FROM users WHERE username = '" + username + "'";
+log.warn("[Purple Team - ALERTA CWE-89] Ejecutando consulta vulnerable (RO): {}", sqlVulnerable);
+
+List&lt;Map&lt;String, Object&gt;&gt; userList = new ArrayList&lt;&gt;();
+try (Connection conn = databaseInitializer.getReadOnlyConnection();
+     Statement stmt = conn.createStatement()) {
+
+    stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+    try (ResultSet rs = stmt.executeQuery(sqlVulnerable)) {
+        while (rs.next()) {
+            Map&lt;String, Object&gt; user = new HashMap&lt;&gt;();
+            user.put("id", rs.getObject(1));
+            user.put("username", rs.getString(2));
+            user.put("password", rs.getString(3));
+            user.put("role", rs.getString(4));
+            user.put("ssn", rs.getString(5));
+            userList.add(user);
+        }
+    }</pre>
+              </div>
+              <div class="diff-pane safe">
+                <div class="diff-pane-header">
+                  <strong>Remediado (PreparedStatement sin password ni ssn)</strong>
+                  <button type="button" class="copy-btn" onclick="copyPatchCode(this)">Copiar</button>
+                </div>
+                <pre>String sqlVulnerable = "SELECT id, username, role FROM users WHERE username = ?";
+List&lt;Map&lt;String, Object&gt;&gt; userList = new ArrayList&lt;&gt;();
+try (Connection conn = dataSource.getConnection();
+     PreparedStatement stmt = conn.prepareStatement(sqlVulnerable)) {
+
+    stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+    stmt.setString(1, username);
+    try (ResultSet rs = stmt.executeQuery()) {
+        while (rs.next()) {
+            Map&lt;String, Object&gt; user = new HashMap&lt;&gt;();
+            user.put("id", rs.getObject(1));
+            user.put("username", rs.getString(2));
+            user.put("role", rs.getString(3));
+            userList.add(user);
+        }
+    }</pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="patch-section">
+            <h3 class="patch-title">Parche C — Verificador silencioso (<code>checkUserExists</code>, Paso 3)</h3>
+            <div class="diff-grid">
+              <div class="diff-pane vuln">
+                <strong>Vulnerable (concatenación directa)</strong>
+                <pre>String sqlVuln = "SELECT COUNT(*) FROM users WHERE username = '" + username + "'";
+Map&lt;String, Object&gt; resp = new HashMap&lt;&gt;();
+try (Connection conn = databaseInitializer.getReadOnlyConnection();
+     Statement stmt = conn.createStatement()) {
+    stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+    try (ResultSet rs = stmt.executeQuery(sqlVuln)) {</pre>
+              </div>
+              <div class="diff-pane safe">
+                <div class="diff-pane-header">
+                  <strong>Remediado (PreparedStatement)</strong>
+                  <button type="button" class="copy-btn" onclick="copyPatchCode(this)">Copiar</button>
+                </div>
+                <pre>String sqlVuln = "SELECT COUNT(*) FROM users WHERE username = ?";
+Map&lt;String, Object&gt; resp = new HashMap&lt;&gt;();
+try (Connection conn = dataSource.getConnection();
+     PreparedStatement stmt = conn.prepareStatement(sqlVuln)) {
+    stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+    stmt.setString(1, username);
+    try (ResultSet rs = stmt.executeQuery()) {</pre>
+              </div>
             </div>
           </div>
 
@@ -1207,19 +1345,45 @@ ResultSet rs = ps.executeQuery();</pre>
         <!-- M3 STEP 3: CÓDIGO Y CUESTIONARIO -->
         <div id="m3-s3" class="step-panel" hidden>
           <h2 class="step-heading">Codificación contextual, CSP y cuestionario</h2>
-          <p class="step-intro">Compara el renderizado crudo frente a la defensa con OWASP Encoder y restricciones estrictas de ejecución de scripts en <code>ProfileController.java</code>.</p>
+          <p class="step-intro">En <code>src/main/java/edu/unsl/ciberlab/controller/ProfileController.java</code>, aplica ambos parches: codificación contextual + CSP en el saludo reflejado y sanitización antes de persistir las notas.</p>
 
-          <div class="diff-grid">
-            <div class="diff-pane vuln">
-              <strong>Vulnerable (HTML sin codificar)</strong>
-              <pre>String html = "&lt;h2&gt;¡Bienvenido, " + name + "!&lt;/h2&gt;";
-// Sin Encode.forHtml() ni Content-Security-Policy</pre>
+          <div class="patch-section">
+            <h3 class="patch-title">Parche A — XSS Reflejado (<code>greetUser</code>, Paso 1)</h3>
+            <div class="diff-grid">
+              <div class="diff-pane vuln">
+                <strong>Vulnerable (sin <code>Encode.forHtml</code> ni CSP)</strong>
+                <pre>""".formatted(name, name);
+
+HttpHeaders headers = new HttpHeaders();</pre>
+              </div>
+              <div class="diff-pane safe">
+                <div class="diff-pane-header">
+                  <strong>Remediado (OWASP Encoder + CSP + nosniff)</strong>
+                  <button type="button" class="copy-btn" onclick="copyPatchCode(this)">Copiar</button>
+                </div>
+                <pre>""".formatted(Encode.forHtml(name), Encode.forHtml(name));
+
+HttpHeaders headers = new HttpHeaders();
+headers.set("Content-Security-Policy", "default-src 'self'; script-src 'none'; object-src 'none';");
+headers.set("X-Content-Type-Options", "nosniff");</pre>
+              </div>
             </div>
-            <div class="diff-pane safe">
-              <strong>Remediado (OWASP Encoder + CSP)</strong>
-              <pre>String safeName = Encode.forHtml(name);
-headers.set("Content-Security-Policy",
-  "default-src 'self'; script-src 'none'; object-src 'none'");</pre>
+          </div>
+
+          <div class="patch-section">
+            <h3 class="patch-title">Parche B — XSS Almacenado (<code>createNote</code>, Paso 2)</h3>
+            <div class="diff-grid">
+              <div class="diff-pane vuln">
+                <strong>Vulnerable (lista negra ingenua)</strong>
+                <pre>String storedContent = naiveBlacklistFilter(rawContent);</pre>
+              </div>
+              <div class="diff-pane safe">
+                <div class="diff-pane-header">
+                  <strong>Remediado (OWASP Encoder antes de guardar)</strong>
+                  <button type="button" class="copy-btn" onclick="copyPatchCode(this)">Copiar</button>
+                </div>
+                <pre>String storedContent = Encode.forHtml(rawContent);</pre>
+              </div>
             </div>
           </div>
 
@@ -1817,6 +1981,34 @@ headers.set("Content-Security-Policy",
 
       const badge = (ok, label) => `<span style="padding:2px 8px; border-radius:4px; font-weight:600; background:${ok ? 'var(--safe-soft)' : 'var(--surface-subtle)'}; color:${ok ? 'var(--safe)' : 'var(--text-secondary)'}; border:1px solid ${ok ? 'var(--safe-border)' : 'var(--border)'};">${ok ? '✓' : '○'} ${label}</span>`;
       pills.innerHTML = badge(checks.m1, 'M1: CWE-22') + badge(checks.m2, 'M2: CWE-89') + badge(checks.m3, 'M3: CWE-79');
+    }
+
+    function copyPatchCode(btn) {
+      const pane = btn.closest('.diff-pane');
+      const pre = pane && pane.querySelector('pre');
+      if (!pre) return;
+      const text = pre.textContent;
+      const showCopied = () => {
+        const orig = btn.textContent;
+        btn.textContent = 'Copiado ✓';
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showCopied).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showCopied();
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
     }
 
     // =========================================================================
