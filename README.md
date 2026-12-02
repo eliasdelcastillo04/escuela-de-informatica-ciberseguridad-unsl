@@ -76,6 +76,50 @@ Accede a `http://localhost:8080`.
 
 ---
 
+## 📂 Estructura del Proyecto
+
+```text
+.
+├── .devcontainer/
+│   └── devcontainer.json               # Entorno Java 17 + Maven para GitHub Codespaces
+├── .github/workflows/
+│   └── ci.yml                          # Integración continua (./mvnw test)
+├── slides/
+│   └── sql-injection.html              # Material de apoyo del taller
+├── src/
+│   ├── main/
+│   │   ├── java/edu/unsl/ciberlab/
+│   │   │   ├── CiberlabApplication.java
+│   │   │   ├── config/
+│   │   │   │   ├── DatabaseInitializer.java  # Esquema H2, datos iniciales y usuario RO
+│   │   │   │   └── RateLimitFilter.java      # Limitador de peticiones HTTP
+│   │   │   └── controller/
+│   │   │       ├── FileController.java       # Módulo 1: CWE-22 (Path Traversal)
+│   │   │       ├── UserController.java       # Módulo 2: CWE-89 (SQL Injection)
+│   │   │       ├── ProfileController.java    # Módulo 3: CWE-79 (XSS Reflejado y Almacenado)
+│   │   │       └── QuizController.java       # Cuestionarios formativos
+│   │   └── resources/
+│   │       ├── application.properties
+│   │       └── static/
+│   │           ├── index.html                # Portal interactivo SIU Guaraní (Purple Team)
+│   │           └── images/bliss.png
+│   └── test/java/edu/unsl/ciberlab/
+│       └── CiberlabSecurityTests.java        # Suite de 12 pruebas automatizadas
+├── storage/
+│   ├── confidential/
+│   │   └── flag.txt                          # Archivo objetivo para CWE-22
+│   └── public/
+│       ├── politica_seguridad.txt
+│       └── reporte_auditoria_2026.txt
+├── Dockerfile
+├── docker-compose.yml
+├── GUIA_ALUMNOS_CODESPACES.md
+├── LAB_MANUAL.md
+└── pom.xml
+```
+
+---
+
 ## 🧪 Pruebas Automatizadas
 
 ```bash
