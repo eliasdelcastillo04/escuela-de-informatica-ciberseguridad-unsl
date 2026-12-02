@@ -247,7 +247,16 @@ Al probar nuevamente los payloads en la interfaz web, verás los avisos verdes d
    ```
    - **Flag Red Team**: `FLAG{UNSL_XSS_DOM_INJECTION_ALERT_2026}`.
 2. **XSS Almacenado (`POST /api/profile/notes` y `GET /api/profile/notes`)**:
-   Las observaciones guardadas en el perfil se almacenan sin sanitizar y se renderizan en el DOM. Las notas están aisladas por sesión mediante la cabecera `X-Lab-Session` para no afectar a otros estudiantes.
+   Las observaciones del perfil aplican un filtro ingenuo de lista negra (`<script`, `<img` y `onerror` se reemplazan por `[filtrado]`), pero el contenido se sigue renderizando como HTML en el DOM sin escapar. Podés evadir el filtro usando otra etiqueta con manejador de eventos (por ejemplo `<svg onload=...>` o `<details open ontoggle=...>`); las notas quedan aisladas por sesión mediante la cabecera `X-Lab-Session` para no afectar a otros estudiantes:
+   ```bash
+   curl -s -X POST "http://localhost:8080/api/profile/notes" \
+     -H "Content-Type: application/json" \
+     -H "X-Lab-Session: mi-sesion" \
+     -d '{"author":"Alumno UNSL","content":"<svg onload=\"alert(window.__SIU_DEMO_SESSION__)\">"}'
+
+   curl -s "http://localhost:8080/api/profile/notes" \
+     -H "X-Lab-Session: mi-sesion"
+   ```
    - **Flag Red Team**: `FLAG{UNSL_STORED_XSS_PERSISTENT_2026}`.
 
 ### Fase Blue Team — Contención (`ProfileController.java`)
@@ -267,7 +276,7 @@ Abrí `src/main/java/edu/unsl/ciberlab/controller/ProfileController.java` y apli
 #### Parche B — XSS Almacenado (`createNote`)
 **Buscá**:
 ```java
-        String storedContent = rawContent;
+        String storedContent = naiveBlacklistFilter(rawContent);
 ```
 **Reemplazalo por**:
 ```java

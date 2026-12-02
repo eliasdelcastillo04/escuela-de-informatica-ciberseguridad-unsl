@@ -143,7 +143,10 @@ public class ProfileController {
         }
 
         // TODO Blue Team: Sanitizar con Encode.forHtml(rawContent) antes de guardar en BD
-        String storedContent = rawContent;
+        // Filtro de lista negra INTENCIONALMENTE INSUFICIENTE: bloquea <script, <img y onerror,
+        // pero deja pasar otras etiquetas con manejadores de eventos (ej. <svg onload=...> o <details open ontoggle=...>).
+        String storedContent = naiveBlacklistFilter(rawContent);
+        boolean wasFilteredByBlacklist = !storedContent.equals(rawContent);
         String nowTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
         jdbcTemplate.update(
@@ -153,7 +156,11 @@ public class ProfileController {
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("saved", true);
-        response.put("mode", storedContent.equals(rawContent) ? "VULNERABLE (Raw Stored)" : "REMEDIATED (Sanitized)");
+        boolean properlySanitized = !wasFilteredByBlacklist && !storedContent.equals(rawContent);
+        response.put("mode", properlySanitized
+                ? "REMEDIATED (Sanitized)"
+                : (wasFilteredByBlacklist ? "VULNERABLE (Naive Blacklist)" : "VULNERABLE (Raw Stored)"));
+        response.put("filtered", wasFilteredByBlacklist);
         response.put("storedContent", storedContent);
 
         if (containsXssPayload(storedContent)) {
@@ -172,12 +179,21 @@ public class ProfileController {
         return ResponseEntity.ok(Map.of("cleared", true, "deletedCount", deleted));
     }
 
+    private String naiveBlacklistFilter(String input) {
+        return input
+                .replaceAll("(?i)<script", "[filtrado]")
+                .replaceAll("(?i)<img", "[filtrado]")
+                .replaceAll("(?i)onerror", "[filtrado]");
+    }
+
     private boolean containsXssPayload(String input) {
         if (input == null) return false;
         String lower = input.toLowerCase();
         return lower.contains("<script")
                 || lower.contains("onerror")
                 || lower.contains("onload")
+                || lower.contains("ontoggle")
+                || lower.contains("onfocus")
                 || lower.contains("<svg")
                 || lower.contains("<img");
     }

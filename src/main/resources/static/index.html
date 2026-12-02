@@ -1653,13 +1653,15 @@ headers.set("Content-Security-Policy",
         const data = await res.json();
         input.value = '';
         const feedback = document.getElementById('xssStoredFeedback');
-        const sanitizedOnServer = (data.mode && data.mode.includes('REMEDIATED')) || (/[<>]/.test(content) && data.storedContent && !data.storedContent.includes('<'));
+        const sanitizedOnServer = !data.filtered && ((data.mode && data.mode.includes('REMEDIATED')) || (/[<>]/.test(content) && data.storedContent && !data.storedContent.includes('<')));
         if (sanitizedOnServer) {
           if (data.blueTeamFlag) autoSubmitFlag(data.blueTeamFlag);
           feedback.innerHTML = `<div class="notice notice-safe"><strong>Observación sanitizada antes de guardar</strong>${data.blueTeamFlag ? `<br>Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code>` : ''}</div>`;
         } else if (data.redTeamFlag) {
           autoSubmitFlag(data.redTeamFlag);
           feedback.innerHTML = `<div class="notice notice-info"><strong>XSS almacenado persistido</strong><br>Bandera: <code>${escapeHtml(data.redTeamFlag)}</code></div>`;
+        } else if (data.filtered) {
+          feedback.innerHTML = `<div class="notice notice-vuln"><strong>Filtro de lista negra activado</strong><br>El servidor reemplazó <code>&lt;script</code>, <code>&lt;img</code> o <code>onerror</code> por <code>[filtrado]</code>, pero sigue renderizando HTML sin escapar (probá otra etiqueta con evento).</div>`;
         } else {
           feedback.innerHTML = '';
         }

@@ -146,13 +146,23 @@ class CiberlabSecurityTests {
     }
 
     @Test
-    @DisplayName("CWE-79 Aislamiento: Notas Stored XSS aisladas por X-Lab-Session")
+    @DisplayName("CWE-79 Aislamiento: Filtro blacklist en Stored XSS y notas aisladas por X-Lab-Session")
     void testStoredXssSessionIsolation() throws Exception {
         mockMvc.perform(post("/api/profile/notes")
                         .header("X-Lab-Session", "alumno-A")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"author\":\"Ana\",\"content\":\"<img src=x onerror=alert(1)>\"}"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.filtered").value(true))
+                .andExpect(jsonPath("$.storedContent").value(containsString("[filtrado]")))
+                .andExpect(jsonPath("$.redTeamFlag").doesNotExist());
+
+        mockMvc.perform(post("/api/profile/notes")
+                        .header("X-Lab-Session", "alumno-A")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"author\":\"Ana\",\"content\":\"<svg onload=alert(1)>\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.filtered").value(false))
                 .andExpect(jsonPath("$.redTeamFlag").value("FLAG{UNSL_STORED_XSS_PERSISTENT_2026}"));
 
         mockMvc.perform(get("/api/profile/notes")
