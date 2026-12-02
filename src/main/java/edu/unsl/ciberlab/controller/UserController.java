@@ -63,6 +63,7 @@ public class UserController {
             ));
         }
 
+        // >>> TODO Blue Team (Parche A - Login): Reemplazar concatenación + Statement por PreparedStatement con '?'
         String sqlVuln = "SELECT id, username, password, role FROM users WHERE username = '"
                 + username + "' AND password = '" + password + "'";
         log.warn("[Purple Team - ALERTA CWE-89 LOGIN] Ejecutando login vulnerable (RO): {}", sqlVuln);
@@ -75,6 +76,7 @@ public class UserController {
              Statement stmt = conn.createStatement()) {
             stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             try (ResultSet rs = stmt.executeQuery(sqlVuln)) {
+        // <<< FIN Parche A (el bloque if (rs.next()) de abajo queda igual)
                 if (rs.next()) {
                     Object dbId = rs.getObject(1);
                     String dbUser = rs.getString(2);
@@ -128,6 +130,7 @@ public class UserController {
         }
 
         Map<String, Object> response = new HashMap<>();
+        // >>> TODO Blue Team (Parche B - Buscador): Usar PreparedStatement con '?' y proyectar solo id, username, role (sin password ni ssn)
         String sqlVulnerable = "SELECT id, username, password, role, ssn FROM users WHERE username = '" + username + "'";
         log.warn("[Purple Team - ALERTA CWE-89] Ejecutando consulta vulnerable (RO): {}", sqlVulnerable);
 
@@ -147,6 +150,7 @@ public class UserController {
                     userList.add(user);
                 }
             }
+        // <<< FIN Parche B
 
             response.put("status", "SUCCESS");
             response.put("mode", "VULNERABLE (CWE-89)");
@@ -194,12 +198,14 @@ public class UserController {
             ));
         }
 
+        // >>> TODO Blue Team (Parche C - Verificador): Reemplazar concatenación + Statement por PreparedStatement con '?'
         String sqlVuln = "SELECT COUNT(*) FROM users WHERE username = '" + username + "'";
         Map<String, Object> resp = new HashMap<>();
         try (Connection conn = databaseInitializer.getReadOnlyConnection();
              Statement stmt = conn.createStatement()) {
             stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             try (ResultSet rs = stmt.executeQuery(sqlVuln)) {
+        // <<< FIN Parche C
                 rs.next();
                 int count = rs.getInt(1);
                 boolean exists = count > 0;

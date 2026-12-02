@@ -90,7 +90,7 @@ public class FileController {
 
         // Confinamiento de seguridad multi-estudiante: permite escapar de /public/ hacia /confidential/
         // para demostrar CWE-22, pero bloquea salir de storage/ hacia archivos del sistema operativo.
-        // TODO Blue Team: Cambiar storageRoot por publicRoot para bloquear Path Traversal hacia /confidential/
+        // >>> TODO Blue Team (CWE-22): Cambiar storageRoot por publicRoot para bloquear Path Traversal hacia /confidential/
         if (!targetPath.startsWith(storageRoot)) {
             log.warn("[Sandbox CWE-22] Intento de salida fuera de storage/ bloqueado: {}", filename);
             HttpHeaders sandboxHeaders = new HttpHeaders();

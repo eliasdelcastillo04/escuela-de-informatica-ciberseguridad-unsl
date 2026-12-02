@@ -75,8 +75,9 @@ public class ProfileController {
                 </div>
             </body>
             </html>
-            """.formatted(name, name);
+            """.formatted(name, name); // >>> TODO Blue Team (Parche A - XSS Reflejado): Aplicar Encode.forHtml(name) en ambos argumentos de .formatted(...)
 
+        // >>> TODO Blue Team (Parche A - Cabeceras): Agregar Content-Security-Policy y X-Content-Type-Options: nosniff
         HttpHeaders headers = new HttpHeaders();
         headers.set("X-PurpleTeam-Mode", "VULNERABLE (CWE-79)");
         headers.set("X-PurpleTeam-Sanitization", "NONE");
@@ -150,7 +151,7 @@ public class ProfileController {
             );
         }
 
-        // TODO Blue Team: Sanitizar con Encode.forHtml(rawContent) antes de guardar en BD
+        // >>> TODO Blue Team (Parche B - XSS Almacenado): Reemplazar naiveBlacklistFilter(rawContent) por Encode.forHtml(rawContent)
         // Filtro de lista negra INTENCIONALMENTE INSUFICIENTE: bloquea <script, <img y onerror,
         // pero deja pasar otras etiquetas con manejadores de eventos (ej. <svg onload=...> o <details open ontoggle=...>).
         String storedContent = naiveBlacklistFilter(rawContent);
