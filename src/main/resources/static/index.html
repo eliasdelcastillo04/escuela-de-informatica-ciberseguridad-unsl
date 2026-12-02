@@ -1669,9 +1669,12 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
           return;
         }
 
+        const easterEgg = res.headers.get('X-PurpleTeam-EasterEgg');
         const flagMatch = text.match(/FLAG\{[^}]+\}/);
         let banner = '';
-        if (flagMatch) {
+        if (easterEgg) {
+          banner = `<div class="notice notice-warn"><strong>${escapeHtml(easterEgg)} 👀</strong><br>Modificaste <code>flag.txt</code> directamente en lugar de parchar <code>FileController.java</code>. ¡Buen intento, pero el Path Traversal sigue abierto!</div>`;
+        } else if (flagMatch) {
           autoSubmitFlag(flagMatch[0]);
           banner = `<div class="notice notice-info"><strong>Archivo confidencial leído</strong><br>Bandera capturada: <code>${escapeHtml(flagMatch[0])}</code></div>`;
         }

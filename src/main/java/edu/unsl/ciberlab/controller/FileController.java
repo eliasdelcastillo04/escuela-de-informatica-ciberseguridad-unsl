@@ -36,6 +36,7 @@ public class FileController {
 
     private static final Logger log = LoggerFactory.getLogger(FileController.class);
     private static final long MAX_FILE_SIZE_BYTES = 65_536L; // 64 KB límite seguro en aula
+    private static final String EXPECTED_CWE22_FLAG = "FLAG{UNSL_PURPLE_TEAM_PATH_TRAVERSAL_MASTERED_2026}";
 
     @Value("${app.storage.base-dir:/app/storage}")
     private String configuredBaseDir;
@@ -128,6 +129,11 @@ public class FileController {
             }
 
             byte[] fileBytes = Files.readAllBytes(targetPath);
+            String fileText = new String(fileBytes, java.nio.charset.StandardCharsets.UTF_8);
+            boolean isConfidentialFlagFile = !targetPath.startsWith(publicRoot)
+                    && "flag.txt".equalsIgnoreCase(targetPath.getFileName().toString());
+            boolean flagTampered = isConfidentialFlagFile && !fileText.contains(EXPECTED_CWE22_FLAG);
+
             Resource resource = new ByteArrayResource(fileBytes);
 
             HttpHeaders headers = new HttpHeaders();
@@ -137,6 +143,9 @@ public class FileController {
             headers.set("X-PurpleTeam-Base-Dir", publicRoot.toString());
             headers.set("X-PurpleTeam-Resolved-Path", targetPath.toString());
             headers.set("X-PurpleTeam-Traversal-Success", String.valueOf(!targetPath.startsWith(publicRoot)));
+            if (flagTampered) {
+                headers.set("X-PurpleTeam-EasterEgg", "ESO NO PAPU");
+            }
 
             return ResponseEntity.ok()
                     .headers(headers)
