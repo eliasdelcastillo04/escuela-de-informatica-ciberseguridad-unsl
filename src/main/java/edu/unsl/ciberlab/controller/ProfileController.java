@@ -50,6 +50,7 @@ public class ProfileController {
                     body { font-family: system-ui, sans-serif; padding: 1.25rem; background: #fff; color: #111; margin: 0; }
                     .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.15rem; max-width: 620px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
                     .badge-vuln { background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.78rem; }
+                    .badge-safe { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.78rem; }
                     .telemetry { margin-top: 0.85rem; font-family: monospace; font-size: 0.8rem; background: #f3f4f6; padding: 0.7rem; border-radius: 4px; }
                     .session-box { margin-top: 0.75rem; font-family: monospace; font-size: 0.78rem; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 0.55rem 0.7rem; border-radius: 4px; }
                 </style>
@@ -86,6 +87,17 @@ public class ProfileController {
         headers.set("X-PurpleTeam-CSP", hasCsp ? "PRESENT" : "ABSENT");
         if (containsXssPayload(name) && htmlVulnerable.contains(name)) {
             headers.set("X-PurpleTeam-Red-Flag", "FLAG{UNSL_XSS_DOM_INJECTION_ALERT_2026}");
+        }
+
+        if (hasCsp) {
+            htmlVulnerable = htmlVulnerable
+                    .replace("Cabecera Content-Security-Policy: [NO ESTABLECIDA]", "Cabecera Content-Security-Policy: ESTABLECIDA")
+                    .replace("ESTADO: MODO VULNERABLE (CWE-79)", "ESTADO: MODO REMEDIADO (CWE-79)")
+                    .replace("class=\"badge-vuln\"", "class=\"badge-safe\"");
+        }
+        if (htmlEscaped) {
+            htmlVulnerable = htmlVulnerable
+                    .replace("Escape contextual: NINGUNO", "Escape contextual: OWASP Encoder (Encode.forHtml)");
         }
 
         return ResponseEntity.ok()
