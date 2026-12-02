@@ -92,6 +92,15 @@ public class FileController {
         // para demostrar CWE-22, pero bloquea salir de storage/ hacia archivos del sistema operativo.
         // >>> TODO Blue Team (CWE-22): Cambiar storageRoot por publicRoot para bloquear Path Traversal hacia /confidential/
         if (!targetPath.startsWith(storageRoot)) {
+            if (targetPath.startsWith(storageRoot)) {
+                log.info("[Blue Team CWE-22] Path Traversal bloqueado fuera de /public/: {}", filename);
+                HttpHeaders safeHeaders = new HttpHeaders();
+                safeHeaders.set("X-PurpleTeam-Mode", "REMEDIATED (CWE-22)");
+                safeHeaders.set("X-PurpleTeam-Resolved-Path", targetPath.toString());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .headers(safeHeaders)
+                        .body("ACCESO DENEGADO (CWE-22): Se bloqueó el intento de Path Traversal fuera del directorio público.");
+            }
             log.warn("[Sandbox CWE-22] Intento de salida fuera de storage/ bloqueado: {}", filename);
             HttpHeaders sandboxHeaders = new HttpHeaders();
             sandboxHeaders.set("X-PurpleTeam-Mode", "VULNERABLE (Sandbox Boundary)");

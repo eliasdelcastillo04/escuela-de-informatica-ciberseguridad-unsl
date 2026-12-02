@@ -77,6 +77,8 @@ public class UserController {
             stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             try (ResultSet rs = stmt.executeQuery(sqlVuln)) {
         // <<< FIN Parche A (el bloque if (rs.next()) de abajo queda igual)
+                boolean remediated = isParameterizedStatement(stmt, sqlVuln);
+                response.put("mode", remediated ? "REMEDIATED (PreparedStatement)" : "VULNERABLE (CWE-89)");
                 if (rs.next()) {
                     Object dbId = rs.getObject(1);
                     String dbUser = rs.getString(2);
@@ -97,7 +99,9 @@ public class UserController {
                         response.put("redTeamFlag", "FLAG{UNSL_SQLI_AUTH_BYPASS_2026}");
                         response.put("securityAnalysis", "Inseguro: La inyección SQL alteró el predicado WHERE y permitió autenticarse sin conocer la contraseña.");
                     } else {
-                        response.put("securityAnalysis", "Acceso con credenciales válidas en entorno vulnerable.");
+                        response.put("securityAnalysis", remediated
+                                ? "Acceso con credenciales válidas mediante consulta parametrizada."
+                                : "Acceso con credenciales válidas en entorno vulnerable.");
                     }
                     return ResponseEntity.ok(response);
                 }
@@ -152,9 +156,12 @@ public class UserController {
             }
         // <<< FIN Parche B
 
+            boolean remediated = isParameterizedStatement(stmt, sqlVulnerable);
             response.put("status", "SUCCESS");
-            response.put("mode", "VULNERABLE (CWE-89)");
-            response.put("securityAnalysis", "Inseguro: Concatenación directa en Statement (ejecutado con usuario H2 de solo lectura para proteger el aula).");
+            response.put("mode", remediated ? "REMEDIATED (PreparedStatement)" : "VULNERABLE (CWE-89)");
+            response.put("securityAnalysis", remediated
+                    ? "Seguro: Consulta parametrizada con PreparedStatement y proyección mínima de columnas."
+                    : "Inseguro: Concatenación directa en Statement (ejecutado con usuario H2 de solo lectura para proteger el aula).");
             response.put("executedQuery", sqlVulnerable);
             response.put("rowCount", userList.size());
             response.put("users", userList);
@@ -206,14 +213,15 @@ public class UserController {
             stmt.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
             try (ResultSet rs = stmt.executeQuery(sqlVuln)) {
         // <<< FIN Parche C
+                boolean remediated = isParameterizedStatement(stmt, sqlVuln);
                 rs.next();
                 int count = rs.getInt(1);
                 boolean exists = count > 0;
                 resp.put("status", "SUCCESS");
-                resp.put("mode", "VULNERABLE (Blind SQLi)");
+                resp.put("mode", remediated ? "REMEDIATED (PreparedStatement)" : "VULNERABLE (Blind SQLi)");
                 resp.put("exists", exists);
                 resp.put("executedQuery", sqlVuln);
-                if (exists && username.contains("'")) {
+                if (!remediated && exists && username.contains("'")) {
                     resp.put("blindHint", "La condición booleana inyectada evaluó TRUE.");
                 }
                 return ResponseEntity.ok(resp);
@@ -225,5 +233,9 @@ public class UserController {
             resp.put("errorMessage", e.getMessage());
             return ResponseEntity.badRequest().body(resp);
         }
+    }
+
+    private boolean isParameterizedStatement(Statement stmt, String sql) {
+        return stmt instanceof PreparedStatement && sql != null && sql.contains("?") && !sql.contains("'");
     }
 }

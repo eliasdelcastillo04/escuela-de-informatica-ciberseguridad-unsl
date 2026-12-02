@@ -212,4 +212,42 @@ class CiberlabSecurityTests {
 
         org.junit.jupiter.api.Assertions.assertEquals(rem1 - 1, rem2);
     }
+
+    @Test
+    @DisplayName("Sin falsos positivos: el baseline vulnerable nunca reporta modo REMEDIATED ni blueTeamFlag")
+    void testNoFalsePositiveRemediationInVulnerableBaseline() throws Exception {
+        mockMvc.perform(post("/api/users/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"' OR '1'='1--\",\"password\":\"\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.authenticated").value(false))
+                .andExpect(jsonPath("$.mode").value(containsString("VULNERABLE")))
+                .andExpect(jsonPath("$.blueTeamFlag").doesNotExist());
+
+        mockMvc.perform(get("/api/users/search")
+                        .param("username", "' OR '1'='2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rowCount").value(0))
+                .andExpect(jsonPath("$.mode").value(containsString("VULNERABLE")));
+
+        mockMvc.perform(get("/api/users/check")
+                        .param("username", "agomez' AND '1'='2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exists").value(false))
+                .andExpect(jsonPath("$.mode").value(containsString("VULNERABLE")));
+
+        mockMvc.perform(get("/api/files/download")
+                        .param("filename", "../../confidential/flag.txt"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("X-PurpleTeam-Mode", containsString("VULNERABLE")))
+                .andExpect(content().string(containsString("SANDBOX")));
+
+        mockMvc.perform(post("/api/profile/notes")
+                        .header("X-Lab-Session", "fp-check")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"author\":\"Ana\",\"content\":\"hola -> chau\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.filtered").value(false))
+                .andExpect(jsonPath("$.mode").value(containsString("VULNERABLE")));
+    }
 }

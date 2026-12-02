@@ -79,10 +79,12 @@ public class ProfileController {
 
         // >>> TODO Blue Team (Parche A - Cabeceras): Agregar Content-Security-Policy y X-Content-Type-Options: nosniff
         HttpHeaders headers = new HttpHeaders();
-        headers.set("X-PurpleTeam-Mode", "VULNERABLE (CWE-79)");
-        headers.set("X-PurpleTeam-Sanitization", "NONE");
-        headers.set("X-PurpleTeam-CSP", "ABSENT");
-        if (containsXssPayload(name)) {
+        boolean hasCsp = headers.containsKey("Content-Security-Policy");
+        boolean htmlEscaped = (name.contains("<") || name.contains(">")) && !htmlVulnerable.contains(name);
+        headers.set("X-PurpleTeam-Mode", (hasCsp || htmlEscaped) ? "REMEDIATED (CWE-79)" : "VULNERABLE (CWE-79)");
+        headers.set("X-PurpleTeam-Sanitization", htmlEscaped ? "OWASP_ENCODE_HTML" : "NONE");
+        headers.set("X-PurpleTeam-CSP", hasCsp ? "PRESENT" : "ABSENT");
+        if (containsXssPayload(name) && htmlVulnerable.contains(name)) {
             headers.set("X-PurpleTeam-Red-Flag", "FLAG{UNSL_XSS_DOM_INJECTION_ALERT_2026}");
         }
 
@@ -165,7 +167,10 @@ public class ProfileController {
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("saved", true);
-        boolean properlySanitized = !wasFilteredByBlacklist && !storedContent.equals(rawContent);
+        boolean properlySanitized = !wasFilteredByBlacklist
+                && !storedContent.equals(rawContent)
+                && !storedContent.contains("<")
+                && !storedContent.contains(">");
         response.put("mode", properlySanitized
                 ? "REMEDIATED (Sanitized)"
                 : (wasFilteredByBlacklist ? "VULNERABLE (Naive Blacklist)" : "VULNERABLE (Raw Stored)"));

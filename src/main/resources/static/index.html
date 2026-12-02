@@ -1439,7 +1439,7 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
     const hintLevelByModule = { m1: 0, m2: 0, m3: 0 };
 
     function looksLikeSqli(v) {
-      return typeof v === 'string' && /('|`|--|\/\*|\bor\b|\band\b|\bunion\b)/i.test(v);
+      return typeof v === 'string' && /('|`|--|\/\*|\bunion\b\s+\bselect\b|\bor\b\s+['"\d]|\band\b\s+['"\d])/i.test(v);
     }
 
     let sessionId = localStorage.getItem('unsl_session_id') || '';
@@ -1653,7 +1653,8 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
             if (errJson.blueTeamFlag) autoSubmitFlag(errJson.blueTeamFlag);
           } else {
             const txt = await res.text();
-            if (txt.includes('LÍMITE DE SANDBOX') && !resolvedPath.includes('/confidential')) {
+            const isSandboxBoundary = modeHeader.includes('Sandbox Boundary') || txt.includes('LÍMITE DE SANDBOX');
+            if (isSandboxBoundary && !modeHeader.includes('REMEDIATED')) {
               out.innerHTML = `<div class="notice notice-warn">${escapeHtml(txt)}</div>`;
             } else {
               out.innerHTML = `<div class="notice notice-safe"><strong>Bloqueo seguro (HTTP 403) — Path Traversal mitigado</strong><br>${escapeHtml(txt)}</div>`;
@@ -1723,7 +1724,8 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
             area.innerHTML = `<div class="notice notice-safe"><strong>Sesión iniciada correctamente</strong><br>Bienvenido, <strong>${escapeHtml(data.user.username)}</strong> (${escapeHtml(data.user.role)}).</div>`;
           }
         } else {
-          if (data.blueTeamFlag || looksLikeSqli(username) || looksLikeSqli(password)) {
+          const isRemediated = Boolean(data.mode && data.mode.includes('REMEDIATED'));
+          if (data.blueTeamFlag || (isRemediated && (looksLikeSqli(username) || looksLikeSqli(password)))) {
             area.innerHTML = `<div class="notice notice-safe"><strong>Inyección bloqueada (autenticación segura)</strong><br>${escapeHtml(data.securityAnalysis || 'El intento de SQL Injection fue tratado como texto literal y rechazado.')}${data.blueTeamFlag ? `<br>Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code>` : ''}</div>`;
           } else {
             area.innerHTML = `<div class="notice notice-warn">${escapeHtml(data.message || 'Credenciales inválidas.')}</div>`;
@@ -1755,12 +1757,11 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
         if (data.unionFlag) autoSubmitFlag(data.unionFlag);
 
         const hasSecrets = data.users && data.users.length > 0 && data.users[0].password !== undefined;
-        const remediated = (data.mode && data.mode.includes('REMEDIATED'))
-          || (looksLikeSqli(username) && data.rowCount === 0)
-          || (data.users && data.users.length > 0 && !hasSecrets);
+        const isRemediated = Boolean(data.mode && data.mode.includes('REMEDIATED'));
+        const showSafeBanner = isRemediated && (looksLikeSqli(username) || (data.users && data.users.length > 0 && !hasSecrets));
 
         let html = '';
-        if (remediated) {
+        if (showSafeBanner) {
           html += `<div class="notice notice-safe"><strong>Consulta segura / inyección neutralizada</strong><br>${escapeHtml(data.securityAnalysis || 'La consulta parametrizada impidió alterar el SQL y protegió columnas sensibles.')}${data.blueTeamFlag ? `<br>Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code>` : ''}</div>`;
         } else if (data.rowCount > 1 || data.unionFlag) {
           html += `<div class="notice notice-info"><strong>Consulta alterada:</strong> ${data.rowCount} filas devueltas.${data.unionFlag ? `<br>Bandera UNION: <code>${escapeHtml(data.unionFlag)}</code>` : ''}</div>`;
@@ -1792,7 +1793,8 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
         const data = await res.json();
         showTelemetry('telemetry-m2-s3', 'telemetryBody-m2-s3', `GET ${url}\nHTTP ${res.status} | exists = ${data.exists}\nSQL: ${data.executedQuery || '-'}`);
         if (data.blueTeamFlag) autoSubmitFlag(data.blueTeamFlag);
-        const blindBlocked = (data.mode && data.mode.includes('REMEDIATED')) || (looksLikeSqli(username) && !data.exists && data.status !== 'SQL_ERROR');
+        const isRemediated = Boolean(data.mode && data.mode.includes('REMEDIATED'));
+        const blindBlocked = isRemediated && !data.exists && data.status !== 'SQL_ERROR' && looksLikeSqli(username);
         target.innerHTML = blindBlocked
           ? `<div class="notice notice-safe"><strong>Blind SQLi neutralizado:</strong> <code>exists = false</code> (el payload se evaluó como texto literal).</div>`
           : `<div class="notice ${data.exists ? 'notice-info' : 'notice-warn'}">Resultado booleano: <strong>exists = ${data.exists}</strong>${data.blindHint ? `<br>${escapeHtml(data.blindHint)}` : ''}</div>`;
@@ -1866,7 +1868,7 @@ headers.set("X-Content-Type-Options", "nosniff");</pre>
         const data = await res.json();
         input.value = '';
         const feedback = document.getElementById('xssStoredFeedback');
-        const sanitizedOnServer = !data.filtered && ((data.mode && data.mode.includes('REMEDIATED')) || (/[<>]/.test(content) && data.storedContent && !data.storedContent.includes('<')));
+        const sanitizedOnServer = !data.filtered && Boolean(data.mode && data.mode.includes('REMEDIATED'));
         if (sanitizedOnServer) {
           if (data.blueTeamFlag) autoSubmitFlag(data.blueTeamFlag);
           feedback.innerHTML = `<div class="notice notice-safe"><strong>Observación sanitizada antes de guardar</strong>${data.blueTeamFlag ? `<br>Bandera: <code>${escapeHtml(data.blueTeamFlag)}</code>` : ''}</div>`;
