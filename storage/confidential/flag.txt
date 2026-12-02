@@ -20,7 +20,7 @@ SISTEMA DE GESTIÓN ACADÉMICA (SIU GUARANÍ v3.20.1) - ARCHIVO INTERNO CONFIDEN
 
 [LOG DE MANTENIMIENTO TÉCNICO]
 • Fecha de Última Modificación: 2026-03-12 14:32:00 UTC
-• Administrador a Cargo: Sysadmin DGTI - UNSL (lic.sistemas@unsl.edu.ar)
+• Administrador a Cargo: Sysadmin Laboratorio (sysadmin@ciberlab.local)
 • Observación de Auditoría: "Pendiente migración a PostgreSQL 16 y cifrado bcrypt de passwords".
 
 [ALERTAS DE VULNERABILIDADES INTERNAS PENDIENTES DE PARCHEO]
