@@ -1,32 +1,81 @@
-# 🛡️ Laboratorio de Seguridad en Aplicaciones Web — UNSL (Purple Team)
+```text
+ ██████╗██╗██████╗ ███████╗██████╗ ██╗      █████╗ ██████╗
+██╔════╝██║██╔══██╗██╔════╝██╔══██╗██║     ██╔══██╗██╔══██╗
+██║     ██║██████╔╝█████╗  ██████╔╝██║     ███████║██████╔╝
+██║     ██║██╔══██╗██╔══╝  ██╔══██╗██║     ██╔══██║██╔══██╗
+╚██████╗██║██████╔╝███████╗██║  ██║███████╗██║  ██║██████╔╝
+ ╚═════╝╚═╝╚═════╝ ╚══════╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═════╝
+```
 
-Plataforma autocontenida de entrenamiento en ciberseguridad web para el **Taller de Seguridad Web (Días 1 y 2)** de la **Escuela de Informática de la Universidad Nacional de San Luis (UNSL)**.
+# ¿Cómo hackear un sistema y no morir en el intento?
 
-El entorno está diseñado para ejecutarse en **GitHub Codespaces** o de forma local, permitiendo que cada estudiante ataque las vulnerabilidades reales en el navegador, parchee el código fuente Java en vivo (con recarga automática vía `spring-boot-devtools`) y verifique sus defensas con `./mvnw test`.
+Taller **Purple Team** de la **Escuela de Informática — Universidad Nacional de San Luis (UNSL)**.  
+Plataforma autocontenida en Java 17 / Spring Boot para explotar vulnerabilidades reales en entorno controlado, parchar los controladores en vivo (`spring-boot-devtools`) y validar cada defensa con `./mvnw test`.
 
-🌐 **Landing page del taller (GitHub Pages):** https://eliasdelcastillo04.github.io/escuela-de-informatica-ciberseguridad-unsl/
-
----
-
-## 📌 Módulos del Taller
-
-1. **Certificados (`CWE-22` — Path Traversal)**:
-   - Escape de directorio (`/storage/public/` ➔ `/storage/confidential/flag.txt`).
-   - Remediación en `FileController.java` con `Path.normalize()` y `startsWith()`.
-   - Cuestionario formativo interactivo.
-2. **Acceso y Directorio (`CWE-89` — SQL Injection)**:
-   - **Login SIU (`POST /api/users/login`)**: Auth Bypass booleano.
-   - **Buscador del Directorio (`GET /api/users/search`)**: Extracción `UNION SELECT` sobre `audit_secrets`.
-   - **Verificador Silencioso (`GET /api/users/check`)**: Inferencia booleana (Blind SQLi).
-   - Remediación en `UserController.java` con `PreparedStatement`.
-3. **Mi Perfil (`CWE-79` — Cross-Site Scripting)**:
-   - **XSS Reflejado (`GET /api/profile/greet`)**: Ejecución en el DOM sin escape ni CSP.
-   - **XSS Almacenado (`POST /api/profile/notes`)**: Filtro ingenuo de lista negra (`<script`, `<img`, `onerror` → `[filtrado]`) evadible con `<svg onload=...>` o `<details open ontoggle=...>`; persistencia en H2 aislada por `X-Lab-Session`.
-   - Remediación en `ProfileController.java` con OWASP Java Encoder (`Encode.forHtml()`) y `Content-Security-Policy`.
+**[Landing del taller](https://eliasdelcastillo04.github.io/escuela-de-informatica-ciberseguridad-unsl/)** · **[Manual de laboratorio](LAB_MANUAL.md)** · **[Guía Codespaces](GUIA_ALUMNOS_CODESPACES.md)** · **[Slides SQLi](slides/sql-injection.html)**
 
 ---
 
-## 🔑 Cuentas de Prueba en Base de Datos (`users`)
+## Módulos Purple Team
+
+| Módulo | CWE | Vector Red Team | Mitigación Blue Team | Controlador |
+| :--- | :--- | :--- | :--- | :--- |
+| Certificados | `CWE-22` | Escape con `../` hacia `storage/confidential/flag.txt` | `Path.normalize()` + `startsWith(publicRoot)` | `FileController.java` |
+| Acceso y directorio | `CWE-89` | Auth bypass booleano, `UNION SELECT` sobre `audit_secrets`, Blind SQLi | `PreparedStatement` parametrizado (`?`) | `UserController.java` |
+| Mi Perfil | `CWE-79` | XSS Reflejado y Stored XSS evadiendo lista negra (`<details open ontoggle=...>`) | `Encode.forHtml()` + `Content-Security-Policy` | `ProfileController.java` |
+
+> No existe interruptor de "modo seguro" en la interfaz web: los tres módulos inician vulnerables por defecto y solo se aseguran editando el código Java y corriendo `./mvnw test`.
+
+---
+
+## Puesta en marcha
+
+### Opción A · GitHub Codespaces (sin instalaciones locales)
+El repositorio incluye `.devcontainer/devcontainer.json` con **Java 17**, **Maven** y recarga automática. Seguí [GUIA_ALUMNOS_CODESPACES.md](GUIA_ALUMNOS_CODESPACES.md) y ejecutá:
+
+```bash
+./mvnw spring-boot:run
+```
+
+Abrí el puerto `8080` desde la pestaña **Ports** (si devuelve `HTTP 401`, cambiá Visibility de *Private* a *Public*).
+
+### Opción B · Docker Compose
+```bash
+docker compose --profile dev up ciberlab-dev
+```
+
+En otra terminal, recompilá cambios Java o ejecutá las pruebas sin bajar el contenedor:
+```bash
+docker compose --profile dev exec ciberlab-dev mvn compile
+docker compose --profile dev exec ciberlab-dev mvn test
+```
+
+### Opción C · Local con JDK 17+
+```bash
+./mvnw clean package -DskipTests
+java -jar target/laboratorio-seguridad-web-1.0.0-SNAPSHOT.jar
+```
+
+Accedé al portal en `http://localhost:8080` y seguí el paso a paso completo en [LAB_MANUAL.md](LAB_MANUAL.md).
+
+---
+
+## Mapa de endpoints
+
+| Método y ruta | Propósito | Notas de aislamiento |
+| :--- | :--- | :--- |
+| `GET /api/files/list` | Lista archivos públicos en `storage/public/` | Sandbox `storage/` |
+| `GET /api/files/download?filename=...` | Descarga de constancias (`CWE-22`) | Límite 64 KB dentro de `storage/` |
+| `POST /api/users/login` | Login SIU Guaraní (`CWE-89`) | Usuario H2 `CIBERLAB_RO` (solo lectura) |
+| `GET /api/users/search?username=...` | Buscador del directorio (`UNION SELECT`) | `queryTimeout = 2s` |
+| `GET /api/users/check?username=...` | Verificador booleano (`Blind SQLi`) | Solo devuelve `exists: true/false` |
+| `GET /api/profile/greet?name=...` | Saludo HTML (`Reflected XSS`) | Sin escape ni CSP en baseline |
+| `GET / POST / DELETE /api/profile/notes` | Muro de observaciones (`Stored XSS`) | Aislado por cabecera `X-Lab-Session` |
+| `GET /api/quiz/{moduleId}` · `POST /api/quiz/submit` | Cuestionarios formativos (`m1`, `m2`, `m3`) | Evaluación por módulo |
+
+---
+
+## Cuentas de prueba (`users`)
 
 | Rol | Usuario | Contraseña |
 | :--- | :--- | :--- |
@@ -38,81 +87,61 @@ El entorno está diseñado para ejecutarse en **GitHub Codespaces** o de forma l
 
 ---
 
-## 🛠️ Puesta en Marcha
+## Competencia CTF (Jornada 3)
 
-### Opción A: GitHub Codespaces (Recomendada para el Taller)
-El repositorio incluye `.devcontainer/devcontainer.json` con **Java 17**, **Maven** y recarga automática (`spring-boot-devtools`) al editar archivos `.java`:
+Evaluación final en equipos de 1 a 3 integrantes en modalidad "ataque en curso" (**6 desafíos encadenados**, **750 puntos máximos**):
 
-```bash
-./mvnw spring-boot:run
-```
-El puerto `8080` se reenvía automáticamente. Edita los controladores Java para aplicar los parches y verifica con `./mvnw test`.
-
-### Opción B: Ejecución Local con Java 17 / Maven
-```bash
-./mvnw clean package -DskipTests
-java -jar target/laboratorio-seguridad-web-1.0.0-SNAPSHOT.jar
-```
-
-### Opción C: Docker Compose
-```bash
-docker compose up --build -d
-```
-
-Accede a `http://localhost:8080`.
+- `1A` (`100 pts`) y `1B` (`150 pts`) — Path Traversal (`CWE-22`)
+- `2A` (`100 pts`) y `2B` (`150 pts`) — SQL Injection (`CWE-89`)
+- `3A` (`100 pts`) y `3B` (`150 pts`) — Cross-Site Scripting (`CWE-79`)
+- Pistas opcionales: `-25 pts` cada una (máximo 2 por desafío). Uso exclusivo de laboratorio autorizado, manual, presentación y glosario.
 
 ---
 
-## 🗺️ Mapa de Endpoints de la API
+## Pruebas automatizadas
 
-- `GET /api/files/list` — Lista los documentos públicos en `storage/public/`.
-- `GET /api/files/download?filename=...` — Descarga de constancias (`CWE-22`, con sandbox confinado a `storage/`).
-- `POST /api/users/login` — Autenticación SIU Guaraní (`CWE-89`, usuario H2 `CIBERLAB_RO` de solo lectura).
-- `GET /api/users/search?username=...` — Buscador del directorio (`UNION SELECT` sobre `audit_secrets`).
-- `GET /api/users/check?username=...` — Verificador booleano (`Blind SQLi`).
-- `GET /api/profile/greet?name=...` — Saludo HTML (`Reflected XSS`).
-- `GET /api/profile/notes` / `POST /api/profile/notes` / `DELETE /api/profile/notes` — Notas (`Stored XSS` con filtro blacklist evadible y aislamiento por `X-Lab-Session`).
-- `GET /api/quiz/{moduleId}` / `POST /api/quiz/submit` — Cuestionarios (`m1`, `m2`, `m3`).
+```bash
+./mvnw clean test
+```
 
-> **Nota sobre remediación:** No existe parámetro `mode=vuln|safe` en la API. Los 3 módulos arrancan vulnerables por defecto y se remedian editando `FileController.java`, `UserController.java` y `ProfileController.java` según [LAB_MANUAL.md](LAB_MANUAL.md) (ver también [GUIA_ALUMNOS_CODESPACES.md](GUIA_ALUMNOS_CODESPACES.md)).
+Suite de **12 pruebas** en `CiberlabSecurityTests` (explotación Red Team, contención Blue Team, sandbox `storage/`, H2 `CIBERLAB_RO`, filtro blacklist y aislamiento XSS por sesión, ausencia de falsos positivos en el baseline vulnerable, cuestionarios, `/h2-console` deshabilitada y `RateLimitFilter`).
 
 ---
 
-## 📂 Estructura del Proyecto
+## Estructura del proyecto
 
 ```text
 .
-├── .devcontainer/
-│   └── devcontainer.json               # Entorno Java 17 + Maven para GitHub Codespaces
+├── .devcontainer/devcontainer.json         # Java 17 + Maven para GitHub Codespaces
 ├── .github/workflows/
-│   └── ci.yml                          # Integración continua (./mvnw test)
+│   ├── ci.yml                              # CI: ./mvnw clean test + package
+│   └── pages.yml                           # Deploy de landing/ en GitHub Pages
+├── landing/                                # Landing page estática (Omarchy style)
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
 ├── slides/
-│   └── sql-injection.html              # Material de apoyo del taller
+│   └── sql-injection.html                  # Presentación interactiva de SQL Injection
 ├── src/
 │   ├── main/
 │   │   ├── java/edu/unsl/ciberlab/
 │   │   │   ├── CiberlabApplication.java
 │   │   │   ├── config/
-│   │   │   │   ├── DatabaseInitializer.java  # Esquema H2, datos iniciales y usuario RO
-│   │   │   │   └── RateLimitFilter.java      # Limitador de peticiones HTTP
+│   │   │   │   ├── DatabaseInitializer.java
+│   │   │   │   └── RateLimitFilter.java
 │   │   │   └── controller/
-│   │   │       ├── FileController.java       # Módulo 1: CWE-22 (Path Traversal)
-│   │   │       ├── UserController.java       # Módulo 2: CWE-89 (SQL Injection)
-│   │   │       ├── ProfileController.java    # Módulo 3: CWE-79 (XSS Reflejado y Almacenado)
-│   │   │       └── QuizController.java       # Cuestionarios formativos
+│   │   │       ├── FileController.java     # CWE-22
+│   │   │       ├── UserController.java     # CWE-89
+│   │   │       ├── ProfileController.java  # CWE-79
+│   │   │       └── QuizController.java
 │   │   └── resources/
 │   │       ├── application.properties
 │   │       └── static/
-│   │           ├── index.html                # Portal interactivo SIU Guaraní (Purple Team)
-│   │           └── images/bliss.png
 │   └── test/java/edu/unsl/ciberlab/
-│       └── CiberlabSecurityTests.java        # Suite de 12 pruebas automatizadas
+│       └── CiberlabSecurityTests.java      # 12 pruebas de seguridad
 ├── storage/
-│   ├── confidential/
-│   │   └── flag.txt                          # Archivo objetivo para CWE-22
+│   ├── confidential/flag.txt               # Objetivo CWE-22
 │   └── public/
-│       ├── politica_seguridad.txt
-│       └── reporte_auditoria_2026.txt
 ├── Dockerfile
 ├── docker-compose.yml
 ├── GUIA_ALUMNOS_CODESPACES.md
@@ -122,9 +151,8 @@ Accede a `http://localhost:8080`.
 
 ---
 
-## 🧪 Pruebas Automatizadas
+## Equipo docente
 
-```bash
-./mvnw clean test
-```
-Suite de **12 pruebas** de seguridad en `CiberlabSecurityTests` (Red Team, límite de sandbox `storage/`, Read-Only H2 `CIBERLAB_RO`, filtro blacklist y aislamiento XSS por sesión, ausencia de falsos positivos de remediación en el baseline vulnerable, cuestionarios, `/h2-console` deshabilitada y `RateLimitFilter`).
+- **Profesora Responsable:** Alicia D. Castro (`adcastro@email.unsl.edu.ar`)
+- **Alumnos Ayudantes:** Alberto Alume, Elias Del Castillo y Roque Santa
+- **Institución:** Escuela de Informática — Universidad Nacional de San Luis (UNSL), Sala de Máquinas
