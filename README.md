@@ -12,7 +12,7 @@
 Taller **Purple Team** de la **Escuela de Informática — Universidad Nacional de San Luis (UNSL)**.  
 Plataforma autocontenida en Java 17 / Spring Boot para explotar vulnerabilidades reales en entorno controlado, parchar los controladores en vivo (`spring-boot-devtools`) y validar cada defensa con `./mvnw test`.
 
-**[Landing del taller](https://eliasdelcastillo04.github.io/escuela-de-informatica-ciberseguridad-unsl/)** · **[Manual de laboratorio](LAB_MANUAL.md)** · **[Guía Codespaces](GUIA_ALUMNOS_CODESPACES.md)** · **[Slides SQLi](slides/sql-injection.html)**
+**[Landing del taller](https://eliasdelcastillo04.github.io/escuela-de-informatica-ciberseguridad-unsl/)** · **[Manual de laboratorio](LAB_MANUAL.md)** · **[Guía Codespaces](GUIA_ALUMNOS_CODESPACES.md)**
 
 ---
 
@@ -120,8 +120,6 @@ Suite de **12 pruebas** en `CiberlabSecurityTests` (explotación Red Team, conte
 │   ├── index.html
 │   ├── styles.css
 │   └── app.js
-├── slides/
-│   └── sql-injection.html                  # Presentación interactiva de SQL Injection
 ├── src/
 │   ├── main/
 │   │   ├── java/edu/unsl/ciberlab/
