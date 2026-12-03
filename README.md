@@ -4,6 +4,8 @@ Plataforma autocontenida de entrenamiento en ciberseguridad web para el **Taller
 
 El entorno está diseñado para ejecutarse en **GitHub Codespaces** o de forma local, permitiendo que cada estudiante ataque las vulnerabilidades reales en el navegador, parchee el código fuente Java en vivo (con recarga automática vía `spring-boot-devtools`) y verifique sus defensas con `./mvnw test`.
 
+🌐 **Landing page del taller (GitHub Pages):** https://eliasdelcastillo04.github.io/escuela-de-informatica-ciberseguridad-unsl/
+
 ---
 
 ## 📌 Módulos del Taller
