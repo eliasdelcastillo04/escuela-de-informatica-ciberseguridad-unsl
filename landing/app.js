@@ -2377,7 +2377,6 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const commandItems = [
-            { label: 'Ir a Simulador', kind: 'Sección', keywords: 'simulador purple team', run: () => jumpToSection('simulador') },
             { label: 'Ir a Jornadas', kind: 'Sección', keywords: 'cronograma dias', run: () => jumpToSection('cronograma') },
             { label: 'Ir a Laboratorio', kind: 'Sección', keywords: 'repo manual github codespaces', run: () => jumpToSection('laboratorio') },
             { label: 'Ir a CTF', kind: 'Sección', keywords: 'competencia flags bitacora', run: () => jumpToSection('ctf') },
@@ -2388,53 +2387,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { label: 'Tema: Gruvbox', kind: 'Tema', keywords: 'gruvbox theme', run: () => themeController && themeController.applyTheme('gruvbox', true) },
             { label: 'Tema: Nord', kind: 'Tema', keywords: 'nord theme', run: () => themeController && themeController.applyTheme('nord', true) },
             { label: 'Tema: Kanagawa', kind: 'Tema', keywords: 'kanagawa theme', run: () => themeController && themeController.applyTheme('kanagawa', true) },
-            { label: 'Tema: Matte Black', kind: 'Tema', keywords: 'matte-black theme', run: () => themeController && themeController.applyTheme('matte-black', true) },
-
-            {
-                label: 'Módulo: CWE-22 Path Traversal',
-                kind: 'Simulador',
-                keywords: 'cwe22 filecontroller archivos',
-                run: () => {
-                    if (simController) simController.selectModule('cwe22');
-                    jumpToSection('sim-stage');
-                }
-            },
-            {
-                label: 'Módulo: CWE-89 SQL Injection',
-                kind: 'Simulador',
-                keywords: 'cwe89 sqli usercontroller',
-                run: () => {
-                    if (simController) simController.selectModule('cwe89');
-                    jumpToSection('sim-stage');
-                }
-            },
-            {
-                label: 'Módulo: CWE-79 Cross-Site Scripting',
-                kind: 'Simulador',
-                keywords: 'cwe79 xss profilecontroller',
-                run: () => {
-                    if (simController) simController.selectModule('cwe79');
-                    jumpToSection('sim-stage');
-                }
-            },
-            {
-                label: 'Modo Red Team (Atacar)',
-                kind: 'Simulador',
-                keywords: 'red atacar exploit',
-                run: () => {
-                    if (simController) simController.setMode('red');
-                    jumpToSection('sim-stage');
-                }
-            },
-            {
-                label: 'Modo Blue Team (Mitigar)',
-                kind: 'Simulador',
-                keywords: 'blue mitigar defensa java',
-                run: () => {
-                    if (simController) simController.setMode('blue');
-                    jumpToSection('sim-stage');
-                }
-            }
+            { label: 'Tema: Matte Black', kind: 'Tema', keywords: 'matte-black theme', run: () => themeController && themeController.applyTheme('matte-black', true) }
         ];
 
         const glossaryElements = Array.from(document.querySelectorAll('#glossary-list .glossary-item'));

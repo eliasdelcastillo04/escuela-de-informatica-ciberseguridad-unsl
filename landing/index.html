@@ -40,7 +40,6 @@
       </button>
 
       <nav id="site-nav" class="site-nav" aria-label="Navegación principal">
-        <a href="#simulador">Simulador</a>
         <a href="#cronograma">Jornadas</a>
         <a href="#laboratorio">Laboratorio</a>
         <a href="#ctf">CTF</a>
@@ -126,120 +125,12 @@
         <p class="hero-lead">Taller Purple Team de la Escuela de Informática (UNSL): explotar Path Traversal, SQL Injection y XSS, y defender aplicaciones Java con rigor.</p>
         <div class="hero-actions">
           <a href="#laboratorio" class="btn-primary">Iniciar laboratorio</a>
-          <a href="#simulador" class="btn-secondary">Abrir simulador</a>
+          <a href="#cronograma" class="btn-secondary">Ver cronograma</a>
         </div>
       </div>
     </section>
 
-    <section id="simulador" class="band band--page">
-      <canvas id="ascii-bg" class="ascii-bg" aria-hidden="true"></canvas>
-      <div class="section-inner">
-        <div class="section-head" data-reveal>
-          <h2>Estación Purple Team<span class="heading-cursor" aria-hidden="true"></span></h2>
-          <p>Ejecutá comandos en la terminal del taller y compará payloads Red Team frente a mitigaciones Blue Team en Java.</p>
-        </div>
-
-        <div class="hacker-shell" id="hacker-shell" data-reveal>
-          <div class="shell-bar" aria-hidden="true">
-            <span class="shell-title">[1] bash · unsl@ciberlab:~</span>
-            <span>[tty2]</span>
-          </div>
-          <div class="shell-output" id="shell-output" aria-live="polite">
-            <div class="shell-line is-cmd">unsl@ciberlab:~$ neofetch</div>
-            <div class="shell-line is-muted">Stack: Java 17 · Spring Boot · H2 | Tip: Tab autocompleta, ↑/↓ historial, '/' terminal, Ctrl+K paleta, 'theme nord' cambia tema</div>
-          </div>
-          <form id="shell-form" class="shell-form">
-            <label for="shell-input" class="sr-only">Terminal interactiva del taller</label>
-            <span class="shell-prompt" aria-hidden="true">unsl@ciberlab:~$</span>
-            <input type="text" id="shell-input" class="shell-input" placeholder="neofetch, help, scan, fsociety, cwe, ctf, red, blue..." autocomplete="off" spellcheck="false">
-            <button type="submit" class="shell-submit">Enter</button>
-          </form>
-        </div>
-
-      <div class="sim-stage" id="sim-stage" data-mode="red" data-reveal>
-        <div class="sim-controls">
-          <div class="sim-tabs" role="tablist" aria-label="Módulos de vulnerabilidades">
-            <button type="button" role="tab" class="sim-tab is-active" data-sim-module="cwe22" aria-selected="true">Path Traversal (CWE-22)</button>
-            <button type="button" role="tab" class="sim-tab" data-sim-module="cwe89" aria-selected="false">SQL Injection (CWE-89)</button>
-            <button type="button" role="tab" class="sim-tab" data-sim-module="cwe79" aria-selected="false">Cross-Site Scripting (CWE-79)</button>
-          </div>
-
-          <div class="mode-switch" role="group" aria-label="Perspectiva Purple Team">
-            <button type="button" class="mode-btn is-active" data-sim-mode="red" aria-pressed="true">Atacar · Red Team</button>
-            <button type="button" class="mode-btn" data-sim-mode="blue" aria-pressed="false">Mitigar · Blue Team</button>
-          </div>
-        </div>
-
-        <div class="sim-meta">
-          <h2 id="sim-cwe-title">CWE-22: Path Traversal en el Validador de Certificados</h2>
-          <code id="sim-file-path">src/main/java/edu/unsl/ciberlab/controller/FileController.java</code>
-          <p id="sim-summary">El controlador resuelve filename dentro de storage/public/, pero solo verifica que la ruta permanezca dentro de storage/. Usar secuencias ../ permite escapar hacia storage/confidential/flag.txt y leer metadatos internos.</p>
-        </div>
-
-        <div class="sim-playground">
-          <form id="sim-payload-form" class="sim-payload-form">
-            <label for="sim-payload-input" class="sr-only">Payload de prueba</label>
-            <input type="text" id="sim-payload-input" class="sim-payload-input" value="../confidential/flag.txt" autocomplete="off" spellcheck="false">
-            <button type="submit" class="sim-run-btn">Ejecutar</button>
-          </form>
-
-          <div class="sim-presets" id="sim-presets" role="group" aria-label="Payloads rápidos">
-            <button type="button" class="sim-preset-btn" data-payload="../confidential/flag.txt">../confidential/flag.txt</button>
-            <button type="button" class="sim-preset-btn" data-payload="politica_seguridad.txt">politica_seguridad.txt</button>
-            <button type="button" class="sim-preset-btn" data-payload="../../etc/passwd">../../etc/passwd</button>
-          </div>
-
-          <pre id="sim-ascii-flow" class="sim-ascii-flow" aria-live="polite">[Cliente Red Team]
-  |  GET /api/files/download?filename=../confidential/flag.txt
-  v
-[Spring Boot :8080] ---&gt; [FileController.downloadFile()]
-                            |  startsWith(storageRoot) == true
-                            v
-                         [storage/confidential/flag.txt] -&gt; HTTP 200 (EXPUESTO)</pre>
-        </div>
-
-        <div class="sim-grid">
-          <div class="sim-pane">
-            <div class="pane-head">
-              <span id="sim-request-label">Petición y respuesta HTTP</span>
-              <span id="sim-response-status" class="status-pill">HTTP 200 OK · Exposición</span>
-            </div>
-            <pre class="code-block"><code id="sim-request-code">GET /api/files/download?filename=../confidential/flag.txt HTTP/1.1
-Host: localhost:8080</code></pre>
-            <pre class="code-block code-response"><code id="sim-response-code">HTTP/1.1 200 OK
-Content-Type: text/plain
-X-PurpleTeam-Mode: VULNERABLE (CWE-22)
-X-PurpleTeam-Traversal-Success: true
-
-FLAG{UNSL_PURPLE_TEAM_PATH_TRAVERSAL_MASTERED_2026}
-Motor: H2 In-Memory Database Engine v2.2.224
-Tabla users (id, username, password, email, role, ssn, active)
-Pista SQLi: /api/users/search?username=
-Pista XSS: /api/profile/greet?name=</code></pre>
-          </div>
-
-          <div class="sim-pane">
-            <div class="pane-head">
-              <span id="sim-java-label">Código Java del controlador (FileController.java)</span>
-            </div>
-            <pre class="code-block"><code id="sim-java-code">Path storageRoot = getStorageRoot();
-Path publicRoot = storageRoot.resolve("public").normalize();
-Path targetPath = publicRoot.resolve(filename).normalize();
-
-// Permite escapar de /public/ hacia /confidential/ dentro del sandbox
-if (!targetPath.startsWith(storageRoot)) {
-    return ResponseEntity.status(HttpStatus.FORBIDDEN)
-            .body("LÍMITE DE SANDBOX (Aula Compartida)");
-}
-
-byte[] fileBytes = Files.readAllBytes(targetPath);</code></pre>
-          </div>
-        </div>
-      </div>
-      </div>
-    </section>
-
-    <section id="cronograma" class="band band--deep">
+    <section id="cronograma" class="band band--page">
       <div class="section-inner">
       <div class="section-head" data-reveal>
         <h2>Cronograma de las tres jornadas<span class="heading-cursor" aria-hidden="true"></span></h2>
@@ -346,7 +237,7 @@ byte[] fileBytes = Files.readAllBytes(targetPath);</code></pre>
       </div>
     </section>
 
-    <section id="laboratorio" class="band band--page">
+    <section id="laboratorio" class="band band--deep">
       <div class="section-inner">
       <div class="section-head" data-reveal>
         <h2>Laboratorio práctico<span class="heading-cursor" aria-hidden="true"></span></h2>
@@ -364,7 +255,7 @@ byte[] fileBytes = Files.readAllBytes(targetPath);</code></pre>
       </div>
     </section>
 
-    <section id="ctf" class="band band--deep">
+    <section id="ctf" class="band band--page">
       <div class="section-inner">
       <div class="section-head" data-reveal>
         <h2>Competencia Capture The Flag<span class="heading-cursor" aria-hidden="true"></span></h2>
@@ -470,7 +361,7 @@ byte[] fileBytes = Files.readAllBytes(targetPath);</code></pre>
       </div>
     </section>
 
-    <section id="glosario" class="band band--page">
+    <section id="glosario" class="band band--deep">
       <div class="section-inner">
       <div class="section-head" data-reveal>
         <h2>Glosario y recursos del taller<span class="heading-cursor" aria-hidden="true"></span></h2>
