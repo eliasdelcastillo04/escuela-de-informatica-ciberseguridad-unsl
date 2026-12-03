@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="tokyo-night">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¿Cómo hackear un sistema y no morir en el intento? | Escuela de Informática UNSL</title>
+  <meta name="description" content="Taller de Seguridad en Aplicaciones Web (Purple Team) de la Escuela de Informática, Universidad Nacional de San Luis: Path Traversal, SQL Injection, XSS y CTF.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116'%3E%3Cpath d='M8 8 H92 V64 C92 92 50 108 50 108 C50 108 8 92 8 64 V8 Z' fill='%230066a4' stroke='%23004987' stroke-width='4'/%3E%3Cpath d='M16 16 H84 V62 C84 85 50 99 50 99 C50 99 16 85 16 62 V16 Z' fill='%23ffffff'/%3E%3Cpath d='M18 18 H82 V52 H18 Z' fill='%237ec8f2'/%3E%3Ccircle cx='50' cy='38' r='11' fill='%23facc15' stroke='%23eab308' stroke-width='2'/%3E%3Cpath d='M18 54 L36 38 L52 50 L68 36 L82 52 V64 H18 Z' fill='%231e6091'/%3E%3Cpath d='M18 64 H82 C80 83 50 96 50 96 C50 96 20 83 18 64 Z' fill='%23facc15'/%3E%3Cpath d='M32 68 L50 92 L68 68' stroke='%230066a4' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div id="top-sentinel" aria-hidden="true"></div>
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="unsl-shield" viewBox="0 0 100 116" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M8 8 H92 V64 C92 92 50 108 50 108 C50 108 8 92 8 64 V8 Z" fill="#0066a4" stroke="#004987" stroke-width="4"/>
+          <path d="M16 16 H84 V62 C84 85 50 99 50 99 C50 99 16 85 16 62 V16 Z" fill="#ffffff"/>
+          <path d="M18 18 H82 V52 H18 Z" fill="#7ec8f2"/>
+          <circle cx="50" cy="38" r="11" fill="#facc15" stroke="#eab308" stroke-width="2"/>
+          <path d="M18 54 L36 38 L52 50 L68 36 L82 52 V64 H18 Z" fill="#1e6091"/>
+          <path d="M18 64 H82 C80 83 50 96 50 96 C50 96 20 83 18 64 Z" fill="#facc15"/>
+          <path d="M32 68 L50 92 L68 68" stroke="#0066a4" stroke-width="2.5" fill="none"/>
+        </svg>
+        <span class="brand-name">unsl</span>
+      </div>
+
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menú">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="Navegación principal">
+        <a href="#simulador">Simulador</a>
+        <a href="#cronograma">Jornadas</a>
+        <a href="#laboratorio">Laboratorio</a>
+        <a href="#ctf">CTF</a>
+        <a href="#glosario">Glosario</a>
+        <a href="#equipo">Equipo</a>
+      </nav>
+      <div class="header-tools">
+        <button type="button" id="cmd-open-btn" class="header-tool-btn" aria-label="Abrir paleta de comandos (Ctrl+K)">⌘K</button>
+        <select id="theme-select" class="theme-select" aria-label="Tema de Omarchy">
+          <option value="tokyo-night">Tokyo Night</option>
+          <option value="gruvbox">Gruvbox</option>
+          <option value="nord">Nord</option>
+          <option value="kanagawa">Kanagawa</option>
+          <option value="matte-black">Matte Black</option>
+        </select>
+        <span id="scroll-telemetry" class="scroll-telemetry" aria-hidden="true">00%</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section id="home" class="hero-band">
+      <canvas id="omarchy-field" class="omarchy-field" aria-hidden="true"></canvas>
+      <div class="hero-omarchy">
+        <svg class="omarchy-wordmark" viewBox="0 0 470 70" role="img" aria-label="CIBERLAB" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="ciberlab-clip">
+              <!-- C -->
+              <rect x="10" y="0" width="30" height="10"/>
+              <rect x="0" y="10" width="10" height="50"/>
+              <rect x="40" y="10" width="10" height="10"/>
+              <rect x="40" y="50" width="10" height="10"/>
+              <rect x="10" y="60" width="30" height="10"/>
+              <!-- I -->
+              <rect x="60" y="0" width="50" height="10"/>
+              <rect x="80" y="10" width="10" height="50"/>
+              <rect x="60" y="60" width="50" height="10"/>
+              <!-- B -->
+              <rect x="120" y="0" width="40" height="10"/>
+              <rect x="120" y="10" width="10" height="50"/>
+              <rect x="160" y="10" width="10" height="20"/>
+              <rect x="120" y="30" width="40" height="10"/>
+              <rect x="160" y="40" width="10" height="20"/>
+              <rect x="120" y="60" width="40" height="10"/>
+              <!-- E -->
+              <rect x="180" y="0" width="50" height="10"/>
+              <rect x="180" y="10" width="10" height="50"/>
+              <rect x="180" y="30" width="40" height="10"/>
+              <rect x="180" y="60" width="50" height="10"/>
+              <!-- R -->
+              <rect x="240" y="0" width="40" height="10"/>
+              <rect x="240" y="10" width="10" height="60"/>
+              <rect x="280" y="10" width="10" height="20"/>
+              <rect x="240" y="30" width="40" height="10"/>
+              <rect x="260" y="40" width="10" height="10"/>
+              <rect x="270" y="50" width="10" height="10"/>
+              <rect x="280" y="60" width="10" height="10"/>
+              <!-- L -->
+              <rect x="300" y="0" width="10" height="60"/>
+              <rect x="300" y="60" width="50" height="10"/>
+              <!-- A -->
+              <rect x="370" y="0" width="30" height="10"/>
+              <rect x="360" y="10" width="10" height="60"/>
+              <rect x="400" y="10" width="10" height="60"/>
+              <rect x="360" y="30" width="50" height="10"/>
+              <!-- B -->
+              <rect x="420" y="0" width="40" height="10"/>
+              <rect x="420" y="10" width="10" height="50"/>
+              <rect x="460" y="10" width="10" height="20"/>
+              <rect x="420" y="30" width="40" height="10"/>
+              <rect x="460" y="40" width="10" height="20"/>
+              <rect x="420" y="60" width="40" height="10"/>
+            </clipPath>
+          </defs>
+          <g clip-path="url(#ciberlab-clip)">
+            <rect x="0" y="0" width="470" height="17.5" fill="var(--field-crest)"/>
+            <rect x="0" y="17.5" width="470" height="17.5" fill="var(--field-lit)"/>
+            <rect x="0" y="35" width="470" height="17.5" fill="var(--field-mid)"/>
+            <rect x="0" y="52.5" width="470" height="17.5" fill="var(--field-dim)"/>
+          </g>
+        </svg>
+        <h1>¿Cómo hackear un sistema y no morir en el intento?</h1>
+        <p class="hero-lead">Taller Purple Team de la Escuela de Informática (UNSL): explotar Path Traversal, SQL Injection y XSS, y defender aplicaciones Java con rigor.</p>
+        <div class="hero-actions">
+          <a href="#laboratorio" class="btn-primary">Iniciar laboratorio</a>
+          <a href="#simulador" class="btn-secondary">Abrir simulador</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="simulador" class="band band--page">
+      <canvas id="ascii-bg" class="ascii-bg" aria-hidden="true"></canvas>
+      <div class="section-inner">
+        <div class="section-head" data-reveal>
+          <h2>Estación Purple Team<span class="heading-cursor" aria-hidden="true"></span></h2>
+          <p>Ejecutá comandos en la terminal del taller y compará payloads Red Team frente a mitigaciones Blue Team en Java.</p>
+        </div>
+
+        <div class="hacker-shell" id="hacker-shell" data-reveal>
+          <div class="shell-bar" aria-hidden="true">
+            <span class="shell-title">[1] bash · unsl@ciberlab:~</span>
+            <span>[tty2]</span>
+          </div>
+          <div class="shell-output" id="shell-output" aria-live="polite">
+            <div class="shell-line is-cmd">unsl@ciberlab:~$ neofetch</div>
+            <div class="shell-line is-muted">Stack: Java 17 · Spring Boot · H2 | Tip: Tab autocompleta, ↑/↓ historial, '/' terminal, Ctrl+K paleta, 'theme nord' cambia tema</div>
+          </div>
+          <form id="shell-form" class="shell-form">
+            <label for="shell-input" class="sr-only">Terminal interactiva del taller</label>
+            <span class="shell-prompt" aria-hidden="true">unsl@ciberlab:~$</span>
+            <input type="text" id="shell-input" class="shell-input" placeholder="neofetch, help, scan, fsociety, cwe, ctf, red, blue..." autocomplete="off" spellcheck="false">
+            <button type="submit" class="shell-submit">Enter</button>
+          </form>
+        </div>
+
+      <div class="sim-stage" id="sim-stage" data-mode="red" data-reveal>
+        <div class="sim-controls">
+          <div class="sim-tabs" role="tablist" aria-label="Módulos de vulnerabilidades">
+            <button type="button" role="tab" class="sim-tab is-active" data-sim-module="cwe22" aria-selected="true">Path Traversal (CWE-22)</button>
+            <button type="button" role="tab" class="sim-tab" data-sim-module="cwe89" aria-selected="false">SQL Injection (CWE-89)</button>
+            <button type="button" role="tab" class="sim-tab" data-sim-module="cwe79" aria-selected="false">Cross-Site Scripting (CWE-79)</button>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="Perspectiva Purple Team">
+            <button type="button" class="mode-btn is-active" data-sim-mode="red" aria-pressed="true">Atacar · Red Team</button>
+            <button type="button" class="mode-btn" data-sim-mode="blue" aria-pressed="false">Mitigar · Blue Team</button>
+          </div>
+        </div>
+
+        <div class="sim-meta">
+          <h2 id="sim-cwe-title">CWE-22: Path Traversal en el Validador de Certificados</h2>
+          <code id="sim-file-path">src/main/java/edu/unsl/ciberlab/controller/FileController.java</code>
+          <p id="sim-summary">El controlador resuelve filename dentro de storage/public/, pero solo verifica que la ruta permanezca dentro de storage/. Usar secuencias ../ permite escapar hacia storage/confidential/flag.txt y leer metadatos internos.</p>
+        </div>
+
+        <div class="sim-playground">
+          <form id="sim-payload-form" class="sim-payload-form">
+            <label for="sim-payload-input" class="sr-only">Payload de prueba</label>
+            <input type="text" id="sim-payload-input" class="sim-payload-input" value="../confidential/flag.txt" autocomplete="off" spellcheck="false">
+            <button type="submit" class="sim-run-btn">Ejecutar</button>
+          </form>
+
+          <div class="sim-presets" id="sim-presets" role="group" aria-label="Payloads rápidos">
+            <button type="button" class="sim-preset-btn" data-payload="../confidential/flag.txt">../confidential/flag.txt</button>
+            <button type="button" class="sim-preset-btn" data-payload="politica_seguridad.txt">politica_seguridad.txt</button>
+            <button type="button" class="sim-preset-btn" data-payload="../../etc/passwd">../../etc/passwd</button>
+          </div>
+
+          <pre id="sim-ascii-flow" class="sim-ascii-flow" aria-live="polite">[Cliente Red Team]
+  |  GET /api/files/download?filename=../confidential/flag.txt
+  v
+[Spring Boot :8080] ---&gt; [FileController.downloadFile()]
+                            |  startsWith(storageRoot) == true
+                            v
+                         [storage/confidential/flag.txt] -&gt; HTTP 200 (EXPUESTO)</pre>
+        </div>
+
+        <div class="sim-grid">
+          <div class="sim-pane">
+            <div class="pane-head">
+              <span id="sim-request-label">Petición y respuesta HTTP</span>
+              <span id="sim-response-status" class="status-pill">HTTP 200 OK · Exposición</span>
+            </div>
+            <pre class="code-block"><code id="sim-request-code">GET /api/files/download?filename=../confidential/flag.txt HTTP/1.1
+Host: localhost:8080</code></pre>
+            <pre class="code-block code-response"><code id="sim-response-code">HTTP/1.1 200 OK
+Content-Type: text/plain
+X-PurpleTeam-Mode: VULNERABLE (CWE-22)
+X-PurpleTeam-Traversal-Success: true
+
+FLAG{UNSL_PURPLE_TEAM_PATH_TRAVERSAL_MASTERED_2026}
+Motor: H2 In-Memory Database Engine v2.2.224
+Tabla users (id, username, password, email, role, ssn, active)
+Pista SQLi: /api/users/search?username=
+Pista XSS: /api/profile/greet?name=</code></pre>
+          </div>
+
+          <div class="sim-pane">
+            <div class="pane-head">
+              <span id="sim-java-label">Código Java del controlador (FileController.java)</span>
+            </div>
+            <pre class="code-block"><code id="sim-java-code">Path storageRoot = getStorageRoot();
+Path publicRoot = storageRoot.resolve("public").normalize();
+Path targetPath = publicRoot.resolve(filename).normalize();
+
+// Permite escapar de /public/ hacia /confidential/ dentro del sandbox
+if (!targetPath.startsWith(storageRoot)) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+            .body("LÍMITE DE SANDBOX (Aula Compartida)");
+}
+
+byte[] fileBytes = Files.readAllBytes(targetPath);</code></pre>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section id="cronograma" class="band band--deep">
+      <div class="section-inner">
+      <div class="section-head" data-reveal>
+        <h2>Cronograma de las tres jornadas<span class="heading-cursor" aria-hidden="true"></span></h2>
+        <p>Capacitación intensiva de 9 horas en tres jornadas consecutivas de 3 horas diarias en la Sala de Máquinas de la UNSL, articulando fundamentos OWASP, práctica ofensiva, remediación en Java y evaluación final.</p>
+      </div>
+
+      <div class="day-tabs" role="tablist" aria-label="Jornadas del taller">
+        <button type="button" role="tab" class="day-tab is-active" id="tab-dia1" data-day="dia1" aria-controls="panel-dia1" aria-selected="true">Jornada 1: Fundamentos y Path Traversal</button>
+        <button type="button" role="tab" class="day-tab" id="tab-dia2" data-day="dia2" aria-controls="panel-dia2" aria-selected="false">Jornada 2: SQLi y XSS</button>
+        <button type="button" role="tab" class="day-tab" id="tab-dia3" data-day="dia3" aria-controls="panel-dia3" aria-selected="false">Jornada 3: Evaluación y CTF</button>
+      </div>
+
+      <div id="panel-dia1" class="day-panel" role="tabpanel" aria-labelledby="tab-dia1">
+        <div class="schedule-grid" data-stagger>
+          <article class="schedule-card">
+            <h3>Bloque 1 · Conceptos de ciberseguridad (30 min)</h3>
+            <p>Activos de información, actores de amenaza, superficie de ataque, tríada CIA (Confidencialidad, Integridad y Disponibilidad) y panorama de vulnerabilidades OWASP Top 10.</p>
+          </article>
+          <article class="schedule-card">
+            <h3>Bloque 2 · Teoría de Path Traversal (30 min)</h3>
+            <p>Anatomía de CWE-22, navegación de directorios con secuencias <code>../</code>, impacto sobre archivos de configuración o credenciales y principios de listas blancas y normalización de rutas.</p>
+          </article>
+          <article class="schedule-card">
+            <h3>Bloque 3 · Práctica guiada Purple Team (90 min)</h3>
+            <p>Explotación controlada en <code>/api/files/download</code> para leer <code>storage/confidential/flag.txt</code>, inspección de metadatos y mitigación en <code>FileController.java</code> validando <code>targetPath.startsWith(publicRoot)</code>.</p>
+          </article>
+          <article class="schedule-card">
+            <h3>Bloque 4 · Introducción a SQL Injection (30 min)</h3>
+            <p>Construcción insegura de consultas dinámicas, tautologías booleanas como <code>' OR '1'='1'--</code> y primeras pruebas de bypass de autenticación sobre <code>/api/users/login</code>.</p>
+          </article>
+        </div>
+
+        <div class="case-grid" data-stagger>
+          <article class="case-item">
+            <h3>Caso real: Vulnerabilidad en FortiWeb (Path Traversal)</h3>
+            <p>Un manejo inadecuado de rutas relativas en la interfaz GUI/API de FortiWeb permitió enviar solicitudes HTTP/HTTPS manipuladas para alcanzar componentes internos privilegiados mediante <code>../</code> y ejecutar un bypass de autenticación administrativa sin credenciales válidas. La mitigación combina restringir el acceso de gestión a redes confiables y revisar cuentas creadas en logs.</p>
+          </article>
+          <article class="case-item">
+            <h3>Estándar MITRE CWE-22</h3>
+            <p>Clasifica la limitación inadecuada de un pathname hacia un directorio restringido. Normalizar la ruta con <code>Path.normalize()</code> y validar prefijos estrictos impide que la entrada del usuario escape del directorio público.</p>
+          </article>
+        </div>
+      </div>
+
+      <div id="panel-dia2" class="day-panel" role="tabpanel" aria-labelledby="tab-dia2" hidden>
+        <div class="schedule-grid" data-stagger>
+          <article class="schedule-card">
+            <h3>Bloque 1 · SQL Injection parte 2 (60 min)</h3>
+            <p>Reconocimiento de esquema en H2 con <code>INFORMATION_SCHEMA</code>, extracción <code>UNION SELECT</code> sobre la tabla oculta <code>audit_secrets</code>, inferencia booleana (Blind SQLi) en <code>/api/users/check</code> y parcheo con <code>PreparedStatement</code> en <code>UserController.java</code>.</p>
+          </article>
+          <article class="schedule-card">
+            <h3>Bloque 2 · Teoría de Cross-Site Scripting (40 min)</h3>
+            <p>Ejecución de JavaScript en el navegador de la víctima, clasificación OWASP (XSS Reflejado, Almacenado y basado en DOM), causas raíz como <code>innerHTML</code>, listas negras ingenuas, cookies sin <code>HttpOnly</code> y ausencia de <code>CSP</code>.</p>
+          </article>
+          <article class="schedule-card">
+            <h3>Bloque 3 · Práctica XSS Reflejado y Almacenado (80 min)</h3>
+            <p>Inyección en <code>/api/profile/greet</code> para exponer <code>window.__SIU_DEMO_SESSION__</code>, evasión del filtro en <code>/api/profile/notes</code> con <code>&lt;details open ontoggle=...&gt;</code> y remediación en <code>ProfileController.java</code> con <code>Encode.forHtml()</code> y cabecera <code>Content-Security-Policy</code>.</p>
+          </article>
+        </div>
+
+        <div class="case-grid" data-stagger>
+          <article class="case-item">
+            <h3>MITRE CWE Top 25 (2025) y CVEs 2025-2026</h3>
+            <p>CWE-79 (XSS) ocupa el puesto #1 mundial y CWE-89 (SQL Injection) el #2. Entre los CVE recientes originados por CWE-79 figuran CVE-2025-68461 (Roundcube Webmail, CISA KEV 2026), CVE-2025-30349 (Horde IMP, 2025) y CVE-2026-42897 (Microsoft Exchange OWA, 2026).</p>
+          </article>
+          <article class="case-item">
+            <h3>Presidencia de la UE (2010) y sitio de la NSA (2013)</h3>
+            <p>Dos incidentes emblemáticos de XSS Reflejado en buscadores oficiales. En 2010 un enlace manipulado mostró la imagen de Mr. Bean en resultados del portal europeo sin modificar el servidor; en 2013 se demostró ejecución de <code>alert()</code> bajo <code>nsa.gov</code> por ausencia de Output Encoding.</p>
+          </article>
+          <article class="case-item">
+            <h3>Gusano Samy en MySpace (2005)</h3>
+            <p>El caso más famoso de XSS Almacenado: Samy Kamkar inyectó un payload en perfiles que se autorreplicaba al visitar cada cuenta, superando 1 millón de afectados en menos de 20 horas y provocando la caída temporal de MySpace.</p>
+          </article>
+        </div>
+      </div>
+
+      <div id="panel-dia3" class="day-panel" role="tabpanel" aria-labelledby="tab-dia3" hidden>
+        <div class="schedule-grid" data-stagger>
+          <article class="schedule-card">
+            <h3>Bloque 1 · Examen individual (60 min)</h3>
+            <p>Evaluación teórico-práctica con preguntas de opción múltiple y análisis de casos reales sobre Path Traversal, SQL Injection y Cross-Site Scripting.</p>
+          </article>
+          <article class="schedule-card">
+            <h3>Bloque 2 · Competencia Capture The Flag (75 min)</h3>
+            <p>Resolución en equipos de seis desafíos encadenados en el servidor local controlado de la Sala de Máquinas, con scoreboard en vivo y progresión por bloques.</p>
+          </article>
+          <article class="schedule-card">
+            <h3>Bloque 3 · Exposición libre, corrección y premios</h3>
+            <p>Presentación de temáticas de seguridad elegidas por los estudiantes, revisión de soluciones y mitigaciones del CTF, y premiación institucional a los 3 primeros puestos.</p>
+          </article>
+        </div>
+
+        <div class="case-grid" data-stagger>
+          <article class="case-item">
+            <h3>CWE frente a CVE y CVSS</h3>
+            <p>CWE cataloga la debilidad raíz en el código fuente (por ejemplo CWE-22, CWE-89 o CWE-79), CVE identifica una vulnerabilidad específica en un software concreto y CVSS cuantifica su severidad de 0 a 10 según vector de ataque e impacto en la tríada CIA.</p>
+          </article>
+          <article class="case-item">
+            <h3>Reflexión final Blue Team</h3>
+            <p>Cada desafío ofensivo del CTF cierra con el análisis defensivo: validar entradas en la frontera, parametrizar consultas SQL, codificar salidas HTML según contexto y aplicar políticas CSP y mínimo privilegio.</p>
+          </article>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section id="laboratorio" class="band band--page">
+      <div class="section-inner">
+      <div class="section-head" data-reveal>
+        <h2>Laboratorio práctico<span class="heading-cursor" aria-hidden="true"></span></h2>
+        <p>El entorno completo (GitHub Codespaces, Docker Compose o Java 17 local) y las instrucciones paso a paso para explotar y remediar los tres módulos están documentados en el manual del repositorio.</p>
+      </div>
+
+      <div class="lab-repo-box" data-reveal>
+        <p>Cloná el repositorio oficial o abrilo directamente en el navegador con GitHub Codespaces, y seguí <code>LAB_MANUAL.md</code> (o <code>GUIA_ALUMNOS_CODESPACES.md</code> si trabajás sin instalaciones locales).</p>
+        <div class="lab-repo-actions">
+          <a href="https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl" target="_blank" rel="noopener noreferrer" class="btn-primary">Abrir repositorio en GitHub</a>
+          <a href="https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl/blob/main/LAB_MANUAL.md" target="_blank" rel="noopener noreferrer" class="btn-secondary">Leer LAB_MANUAL.md</a>
+          <a href="https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl/blob/main/GUIA_ALUMNOS_CODESPACES.md" target="_blank" rel="noopener noreferrer" class="btn-secondary">Guía Codespaces</a>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section id="ctf" class="band band--deep">
+      <div class="section-inner">
+      <div class="section-head" data-reveal>
+        <h2>Competencia Capture The Flag<span class="heading-cursor" aria-hidden="true"></span></h2>
+        <p>Evaluación práctica final en modalidad "ataque en curso": seis desafíos progresivos sobre un mismo entorno donde la evidencia de cada etapa alimenta a la siguiente, con un puntaje máximo de 750 puntos.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ctf-table">
+          <thead>
+            <tr>
+              <th>Orden</th>
+              <th>Ataque</th>
+              <th>Desafío</th>
+              <th>Dificultad</th>
+              <th>Puntos</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.º</td>
+              <td>Path Traversal (CWE-22)</td>
+              <td>1A</td>
+              <td>Fácil</td>
+              <td>100</td>
+            </tr>
+            <tr>
+              <td>2.º</td>
+              <td>Path Traversal (CWE-22)</td>
+              <td>1B</td>
+              <td>Media-alta</td>
+              <td>150</td>
+            </tr>
+            <tr>
+              <td>3.º</td>
+              <td>SQL Injection (CWE-89)</td>
+              <td>2A</td>
+              <td>Fácil</td>
+              <td>100</td>
+            </tr>
+            <tr>
+              <td>4.º</td>
+              <td>SQL Injection (CWE-89)</td>
+              <td>2B</td>
+              <td>Media-alta</td>
+              <td>150</td>
+            </tr>
+            <tr>
+              <td>5.º</td>
+              <td>Cross-Site Scripting (CWE-79)</td>
+              <td>3A</td>
+              <td>Fácil</td>
+              <td>100</td>
+            </tr>
+            <tr>
+              <td>6.º</td>
+              <td>Cross-Site Scripting (CWE-79)</td>
+              <td>3B</td>
+              <td>Media-alta</td>
+              <td>150</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="4">Puntaje máximo posible</th>
+              <td>750 pts</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="ctf-split" data-reveal>
+        <div class="ctf-rules">
+          <h3>Reglamento oficial del CTF</h3>
+          <ul>
+            <li><strong>Equipos y roles:</strong> Grupos de 1 a 3 integrantes registrados en la plataforma del curso, rotando roles entre quien ataca, quien documenta en bitácora y quien consulta el manual.</li>
+            <li><strong>Sistema de pistas:</strong> Cada pista solicitada a los tutores descuenta 25 puntos del total del equipo, con un límite de 2 pistas por desafío (descuento máximo de 300 puntos).</li>
+            <li><strong>Material autorizado:</strong> Durante la competencia solo se permite acceder al manual del repositorio en GitHub, la presentación del taller y el glosario oficial. No se permite búsqueda externa ni uso de IA.</li>
+            <li><strong>Alcance y juego limpio:</strong> Todos los ataques se dirigen únicamente al laboratorio asignado. Queda prohibido compartir banderas <code>FLAG{...}</code>, atacar otros equipos o la plataforma de puntaje y lanzar fuerza bruta masiva o denegación de servicio.</li>
+            <li><strong>Desempate y premiación:</strong> Gana el equipo con mayor puntaje. En caso de empate decide la menor cantidad de pistas utilizadas, luego quien haya registrado primero el FLAG del desafío 3B y, de persistir, el tribunal docente. Se premian los 3 primeros puestos.</li>
+          </ul>
+        </div>
+
+        <div class="bitacora-box">
+          <h3>Plantilla de bitácora por desafío</h3>
+          <p>Completá una copia de esta tabla por cada desafío resuelto para conservar evidencia de payloads, banderas y pistas útiles.</p>
+          <div class="cmd-box">
+            <pre id="bitacora-template" class="code-block"><code>| Campo | Detalle a completar |
+| :--- | :--- |
+| Equipo e integrantes | |
+| Fecha y jornada | |
+| Desafío (ej. 1A) | |
+| Ataque y objetivo | |
+| URL o punto de entrada | |
+| Payload o técnica utilizada | |
+| Evidencia (n.º de captura) | |
+| FLAG registrado | |
+| Pistas solicitadas (-25 pts c/u) | |
+| Observaciones para el siguiente desafío | |</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="bitacora-template">Copiar bitácora</button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section id="glosario" class="band band--page">
+      <div class="section-inner">
+      <div class="section-head" data-reveal>
+        <h2>Glosario y recursos del taller<span class="heading-cursor" aria-hidden="true"></span></h2>
+        <p>Términos fundamentales definidos para las tres jornadas junto con la documentación oficial y referencias técnicas del repositorio.</p>
+      </div>
+
+      <div class="glossary-toolbar">
+        <input type="search" id="glossary-search" class="glossary-search" placeholder="Buscar término (ej. CWE, CSP, SQLi, XSS)..." aria-label="Buscar en el glosario">
+        <span id="glossary-count" class="glossary-count">17 términos</span>
+      </div>
+
+      <dl id="glossary-list" class="glossary-list" data-stagger>
+        <div class="glossary-item" data-term="activo asset datos servidores credenciales">
+          <dt>Activo (Asset)</dt>
+          <dd>Cualquier recurso, dato, servicio, sistema o infraestructura que posee valor para una organización o individuo y requiere protección frente a riesgos y amenazas, como bases de datos de clientes, servidores web, credenciales o propiedad intelectual.</dd>
+        </div>
+        <div class="glossary-item" data-term="triada cia confidencialidad integridad disponibilidad">
+          <dt>Tríada CIA (Confidencialidad, Integridad y Disponibilidad)</dt>
+          <dd>Modelo pilar de la seguridad de la información: la Confidencialidad limita el acceso a personas o sistemas autorizados, la Integridad evita modificaciones no autorizadas de los datos y la Disponibilidad garantiza el acceso oportuno.</dd>
+        </div>
+        <div class="glossary-item" data-term="script python bash powershell automatizacion">
+          <dt>Script</dt>
+          <dd>Archivo ejecutable o secuencia de instrucciones escrita en un lenguaje interpretado como Python, Bash, PowerShell o JavaScript. En ciberseguridad se emplea tanto para automatizar controles defensivos como para ejecutar ataques.</dd>
+        </div>
+        <div class="glossary-item" data-term="malware malicious software programa malicioso">
+          <dt>Malware</dt>
+          <dd>Término general proveniente de malicious software que abarca cualquier programa o código diseñado intencionadamente para dañar, infiltrarse, comprometer o ejecutar acciones no autorizadas en un dispositivo o red.</dd>
+        </div>
+        <div class="glossary-item" data-term="ransomware cifrado rescate extorsion">
+          <dt>Ransomware</dt>
+          <dd>Tipo especializado de malware que bloquea el acceso al sistema o cifra los archivos de la víctima, exigiendo el pago de un rescate financiero a cambio de la clave de descifrado.</dd>
+        </div>
+        <div class="glossary-item" data-term="gusano worm autorreplicante propagacion samy">
+          <dt>Gusano (Worm)</dt>
+          <dd>Malware autorreplicante capaz de propagarse automáticamente a través de redes o plataformas sin necesidad de intervención humana ni de adjuntarse a un archivo anfitrión existente.</dd>
+        </div>
+        <div class="glossary-item" data-term="exploit aprovechamiento vulnerabilidad">
+          <dt>Exploit</dt>
+          <dd>Fragmento de código, datos o secuencia de comandos diseñado para aprovechar una vulnerabilidad específica de software o hardware, permitiendo tomar el control del sistema o provocar un comportamiento no deseado.</dd>
+        </div>
+        <div class="glossary-item" data-term="payload carga util ejecucion">
+          <dt>Payload</dt>
+          <dd>La carga útil o parte ejecutable final de un ataque. Es la porción que realiza la acción maliciosa real, como exfiltrar datos o leer cookies, una vez que el exploit vulneró el sistema.</dd>
+        </div>
+        <div class="glossary-item" data-term="sqli inyeccion sql injection union blind preparedstatement">
+          <dt>SQLi (Inyección SQL / SQL Injection)</dt>
+          <dd>Inserción de datos manipulados en una consulta SQL desde el cliente para alterar la lógica original de la sentencia, permitiendo evadir autenticación, extraer tablas completas o modificar registros.</dd>
+        </div>
+        <div class="glossary-item" data-term="xss cross-site scripting reflejado almacenado dom">
+          <dt>XSS (Cross-Site Scripting)</dt>
+          <dd>Vulnerabilidad por falta de neutralización de entradas antes de generar una página web, permitiendo ejecutar scripts en el navegador de la víctima de forma Reflejada (no persistente), Almacenada o basada en DOM.</dd>
+        </div>
+        <div class="glossary-item" data-term="path traversal navegacion directorios dot-dot-slash ../">
+          <dt>Path Traversal (Navegación de Directorios)</dt>
+          <dd>Ataque que manipula variables de entrada con secuencias como <code>../</code> para escapar fuera de la carpeta raíz web prevista y leer archivos arbitrarios o confidenciales del servidor.</dd>
+        </div>
+        <div class="glossary-item" data-term="bug defecto error software vulnerabilidad">
+          <dt>BUG (Defecto / Error de Software)</dt>
+          <dd>Falla en el diseño, implementación o funcionamiento de un software que produce un resultado imprevisto. Cuando afecta la seguridad o los controles de acceso, se convierte en una vulnerabilidad.</dd>
+        </div>
+        <div class="glossary-item" data-term="csp content security policy cabecera http xss">
+          <dt>CSP (Content Security Policy)</dt>
+          <dd>Mecanismo de defensa en profundidad y cabecera HTTP de seguridad que restringe qué orígenes de JavaScript, CSS o recursos puede cargar y ejecutar el navegador, mitigando ataques XSS.</dd>
+        </div>
+        <div class="glossary-item" data-term="dom document object model arbol html javascript">
+          <dt>DOM (Document Object Model)</dt>
+          <dd>Interfaz de programación estándar que representa un documento HTML o XML como un árbol de objetos manipulable con JavaScript. El uso inseguro de entradas en APIs como <code>innerHTML</code> origina DOM XSS.</dd>
+        </div>
+        <div class="glossary-item" data-term="cwe common weakness enumeration mitre debilidad">
+          <dt>CWE (Common Weakness Enumeration)</dt>
+          <dd>Catálogo comunitario mantenido por MITRE que clasifica tipos de debilidades y causas raíz de seguridad en software y hardware, como CWE-22 (Path Traversal), CWE-79 (XSS) y CWE-89 (SQL Injection).</dd>
+        </div>
+        <div class="glossary-item" data-term="cve common vulnerabilities and exposures identificador">
+          <dt>CVE (Common Vulnerabilities and Exposures)</dt>
+          <dd>Lista estándar de identificadores únicos asignados a vulnerabilidades públicas específicas en productos reales de software o hardware, facilitando su divulgación y seguimiento.</dd>
+        </div>
+        <div class="glossary-item" data-term="cvss common vulnerability scoring system severidad puntaje">
+          <dt>CVSS (Common Vulnerability Scoring System)</dt>
+          <dd>Estándar abierto que cuantifica la severidad de una vulnerabilidad con una puntuación numérica de 0 a 10 según vector de ataque, complejidad, privilegios requeridos e impacto en la tríada CIA.</dd>
+        </div>
+      </dl>
+
+      <p id="glossary-empty" class="glossary-empty" hidden>No se encontraron términos que coincidan con tu búsqueda.</p>
+
+      <div class="resources-grid" data-reveal data-stagger>
+        <a class="resource-link" href="https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl" target="_blank" rel="noopener noreferrer">Repositorio oficial del taller en GitHub</a>
+        <a class="resource-link" href="https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl/blob/main/LAB_MANUAL.md" target="_blank" rel="noopener noreferrer">Manual completo de laboratorio (LAB_MANUAL.md)</a>
+        <a class="resource-link" href="https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl/blob/main/GUIA_ALUMNOS_CODESPACES.md" target="_blank" rel="noopener noreferrer">Guía de ingreso a GitHub Codespaces</a>
+        <a class="resource-link" href="https://github.com/eliasdelcastillo04/escuela-de-informatica-ciberseguridad-unsl/blob/main/slides/sql-injection.html" target="_blank" rel="noopener noreferrer">Presentación interactiva de SQL Injection</a>
+        <a class="resource-link" href="https://top10.owasp.org/2025/" target="_blank" rel="noopener noreferrer">OWASP Top 10 (edición 2025)</a>
+        <a class="resource-link" href="https://cheatsheetseries.owasp.org/" target="_blank" rel="noopener noreferrer">OWASP Cheat Sheet Series</a>
+        <a class="resource-link" href="https://portswigger.net/web-security/cross-site-scripting/dom-based" target="_blank" rel="noopener noreferrer">PortSwigger Academy: DOM-based XSS</a>
+      </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer band band--field" id="equipo">
+    <div class="section-inner">
+    <div class="footer-grid" data-reveal>
+      <div>
+        <h2>Equipo docente y sede del taller</h2>
+        <p>Sala de Máquinas · Escuela de Informática · Universidad Nacional de San Luis (UNSL).</p>
+      </div>
+
+      <div class="team-list">
+        <p><strong>Profesora Responsable:</strong> Alicia D. Castro (<a href="mailto:adcastro@email.unsl.edu.ar">adcastro@email.unsl.edu.ar</a>)</p>
+        <p><strong>Alumnos Ayudantes:</strong> Alberto Alume, Elias Del Castillo y Roque Santa</p>
+      </div>
+
+      <p class="ethics-note">Aviso ético: Todo el contenido, payloads y ejercicios de este taller se ejecutan exclusivamente en un entorno de laboratorio controlado con fines educativos y defensivos. Ninguna técnica debe aplicarse sobre sistemas reales sin autorización explícita.</p>
+    </div>
+    </div>
+  </footer>
+
+  <dialog id="cmd-palette" class="cmd-palette" aria-label="Paleta de comandos">
+    <div class="cmd-palette-head">
+      <label for="cmd-search" class="sr-only">Buscar comando, sección, tema o término</label>
+      <input type="search" id="cmd-search" class="cmd-search" placeholder="Ir a sección, cambiar tema, lanzar CWE o buscar término..." autocomplete="off">
+      <button type="button" id="cmd-close-btn" class="cmd-close-btn" aria-label="Cerrar paleta">ESC</button>
+    </div>
+    <ul id="cmd-results" class="cmd-results" role="listbox" aria-label="Resultados de comandos"></ul>
+    <div class="cmd-palette-foot">
+      <span>↑/↓ navegar · Enter ejecutar · Esc cerrar</span>
+    </div>
+  </dialog>
+
+  <div id="live-announcer" class="sr-only" aria-live="polite"></div>
+</body>
+</html>
